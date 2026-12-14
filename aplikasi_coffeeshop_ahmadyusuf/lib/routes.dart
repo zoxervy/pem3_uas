@@ -1,3 +1,5 @@
+import 'package:provider/provider.dart';
+
 import 'controllers/auth_controller.dart';
 import 'models/menu.dart';
 import 'models/pesanan.dart';
@@ -56,11 +58,8 @@ class AppRoutes {
   static bool boleh(String route, String? role) =>
       role != null && (akses[route]?.contains(role) ?? false);
 
-  static Route<dynamic> generate(RouteSettings settings, AuthController auth) {
+  static Route<dynamic> generate(RouteSettings settings) {
     final nama = settings.name ?? '';
-    if (!boleh(nama, auth.user?.role)) {
-      return _tanpaAnimasi(settings, const AksesDitolakView());
-    }
     final Widget halaman = switch (nama) {
       kategori => const KategoriView(),
       menu => const MenuView(),
@@ -81,7 +80,12 @@ class AppRoutes {
       riwayat => const RiwayatView(),
       _ => const AksesDitolakView(),
     };
-    return _tanpaAnimasi(settings, halaman);
+    // Cek role saat halaman dibangun, bukan saat route dibuat: setelah refresh, sesi baru dipulihkan belakangan.
+    return _tanpaAnimasi(settings, Builder(builder: (context) {
+      final a = context.watch<AuthController>();
+      if (!a.sudahCekSesi) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return boleh(nama, a.user?.role) ? halaman : const AksesDitolakView();
+    }));
   }
 }
 

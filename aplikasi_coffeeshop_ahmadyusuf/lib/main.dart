@@ -92,7 +92,7 @@ class _AplikasiCoffeeShopState extends State<AplikasiCoffeeShop> {
           appBarTheme: const AppBarTheme(scrolledUnderElevation: 0),
         ),
         home: _halamanAwal(),
-        onGenerateRoute: (settings) => AppRoutes.generate(settings, _auth),
+        onGenerateRoute: (settings) => AppRoutes.generate(settings),
       ),
     );
   }
