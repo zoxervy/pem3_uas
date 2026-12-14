@@ -1,13 +1,13 @@
 import 'dart:convert';
 
-import 'package:aplikasi_restoran_ahmadyusuf/controllers/auth_controller.dart';
-import 'package:aplikasi_restoran_ahmadyusuf/controllers/menu_controller.dart';
-import 'package:aplikasi_restoran_ahmadyusuf/controllers/pelanggan_controller.dart';
-import 'package:aplikasi_restoran_ahmadyusuf/controllers/pembayaran_controller.dart';
-import 'package:aplikasi_restoran_ahmadyusuf/controllers/pesanan_controller.dart';
-import 'package:aplikasi_restoran_ahmadyusuf/models/menu.dart';
-import 'package:aplikasi_restoran_ahmadyusuf/models/pesanan.dart';
-import 'package:aplikasi_restoran_ahmadyusuf/services/api_service.dart';
+import 'package:aplikasi_coffeeshop_ahmadyusuf/controllers/auth_controller.dart';
+import 'package:aplikasi_coffeeshop_ahmadyusuf/controllers/menu_controller.dart';
+import 'package:aplikasi_coffeeshop_ahmadyusuf/controllers/pelanggan_controller.dart';
+import 'package:aplikasi_coffeeshop_ahmadyusuf/controllers/pembayaran_controller.dart';
+import 'package:aplikasi_coffeeshop_ahmadyusuf/controllers/pesanan_controller.dart';
+import 'package:aplikasi_coffeeshop_ahmadyusuf/models/menu.dart';
+import 'package:aplikasi_coffeeshop_ahmadyusuf/models/pesanan.dart';
+import 'package:aplikasi_coffeeshop_ahmadyusuf/services/api_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -118,7 +118,7 @@ void main() {
       final s = _Server((r) => _json({}));
       final c = MenuController(s.api);
 
-      final ok = await c.tambah(kategoriId: 1, nama: 'Nasi Goreng', harga: '');
+      final ok = await c.tambah(kategoriId: 1, nama: 'Cappuccino', harga: '');
 
       expect(ok, isFalse);
       expect(c.error, 'Harga wajib diisi.');
@@ -137,20 +137,20 @@ void main() {
       final s = _Server((r) => r.method == 'POST'
           ? _json({'id': 1}, 201)
           : _json([
-              {'id': 1, 'kategori_id': 1, 'nama_menu': 'Nasi Goreng', 'harga': 25000, 'tersedia': true},
+              {'id': 1, 'kategori_id': 1, 'nama_menu': 'Cappuccino', 'harga': 25000, 'tersedia': true},
             ]));
       final c = MenuController(s.api);
 
-      final ok = await c.tambah(kategoriId: 1, nama: 'Nasi Goreng', harga: '25000');
+      final ok = await c.tambah(kategoriId: 1, nama: 'Cappuccino', harga: '25000');
 
       expect(ok, isTrue);
       expect(s.requests.first.method, 'POST');
       expect(jsonDecode(s.requests.first.body)['harga'], 25000);
-      expect(c.daftar.single.namaMenu, 'Nasi Goreng');
+      expect(c.daftar.single.namaMenu, 'Cappuccino');
     });
   });
 
-  const nasi = Menu(id: 1, kategoriId: 1, namaMenu: 'Nasi Goreng', harga: 25000);
+  const nasi = Menu(id: 1, kategoriId: 1, namaMenu: 'Cappuccino', harga: 25000);
   const teh = Menu(id: 2, kategoriId: 2, namaMenu: 'Es Teh', harga: 5000);
   const habis = Menu(id: 3, kategoriId: 1, namaMenu: 'Soto', harga: 20000, tersedia: false);
 
@@ -191,7 +191,7 @@ void main() {
       final p = Pesanan.fromJson({
         'id': 1,
         'detail': [
-          {'menu_id': 1, 'jumlah': 2, 'harga_satuan': 25000, 'subtotal': 50000, 'catatan': 'pedas', 'menu': {'nama_menu': 'Nasi Goreng'}},
+          {'menu_id': 1, 'jumlah': 2, 'harga_satuan': 25000, 'subtotal': 50000, 'catatan': 'pedas', 'menu': {'nama_menu': 'Cappuccino'}},
           {'menu_id': 99, 'jumlah': 1, 'harga_satuan': 7000, 'subtotal': 7000, 'menu': {'nama_menu': 'Menu Lama'}},
         ],
       });
@@ -206,14 +206,14 @@ void main() {
     test('muatMenu membaca nomor meja, kategori, dan menu', () async {
       final s = _Server((r) => _json({
             'meja': {'nomor_meja': '2'},
-            'kategori': [{'id': 1, 'nama_kategori': 'Makanan'}],
-            'menu': [{'id': 1, 'kategori_id': 1, 'nama_menu': 'Nasi Goreng', 'harga': 25000}],
+            'kategori': [{'id': 1, 'nama_kategori': 'Kopi'}],
+            'menu': [{'id': 1, 'kategori_id': 1, 'nama_menu': 'Cappuccino', 'harga': 25000}],
           }));
       final c = PelangganController(s.api);
       await c.muatMenu('KODEMEJA');
       expect(s.requests.single.url.path, '/api/publik/meja/KODEMEJA');
       expect(c.nomorMeja, '2');
-      expect(c.menu.single.namaMenu, 'Nasi Goreng');
+      expect(c.menu.single.namaMenu, 'Cappuccino');
     });
 
     test('kirim dengan keranjang kosong ditolak tanpa ke server', () async {

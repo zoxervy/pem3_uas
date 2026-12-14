@@ -31,21 +31,21 @@ class _QrBayarDialog extends StatefulWidget {
 
 class _QrBayarDialogState extends State<_QrBayarDialog> {
   Timer? _timer;
-  bool _lunas = false;
+  String? _statusAkhir;
 
   @override
   void initState() {
     super.initState();
-    // cek status tiap 3 detik sampai pelanggan selesai membayar
+    // cek status tiap 3 detik sampai pembayaran selesai atau pesanan batal
     _timer = Timer.periodic(const Duration(seconds: 3), (_) => _cek());
   }
 
   Future<void> _cek() async {
     final p = await context.read<PesananController>().ambilDetail(widget.pesanan.id, segarkan: true);
-    if (!mounted || p == null) return;
-    if (p.status == 'lunas' || p.status == 'disajikan') {
+    if (!mounted || _statusAkhir != null || p == null) return;
+    if (p.status == 'lunas' || p.status == 'disajikan' || p.status == 'batal') {
       _timer?.cancel();
-      setState(() => _lunas = true);
+      setState(() => _statusAkhir = p.status);
     }
   }
 
@@ -63,7 +63,9 @@ class _QrBayarDialogState extends State<_QrBayarDialog> {
       title: Text('Meja ${p.meja?.nomorMeja ?? '-'} · ${rupiah(p.total)}'),
       content: SizedBox(
         width: 300,
-        child: _lunas
+        child: _statusAkhir == 'batal'
+            ? const Text('Pesanan dibatalkan. QR pembayaran tidak berlaku lagi.', textAlign: TextAlign.center)
+            : _statusAkhir != null
             ? const Column(mainAxisSize: MainAxisSize.min, children: [
                 Icon(Icons.check_circle, size: 96, color: Color(0xFF2E7D32)),
                 SizedBox(height: 8),
@@ -90,7 +92,7 @@ class _QrBayarDialogState extends State<_QrBayarDialog> {
               ]),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(_lunas ? 'Selesai' : 'Tutup')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(_statusAkhir == null ? 'Tutup' : 'Selesai')),
       ],
     );
   }

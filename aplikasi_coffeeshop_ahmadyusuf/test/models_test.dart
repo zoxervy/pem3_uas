@@ -1,8 +1,8 @@
-import 'package:aplikasi_restoran_ahmadyusuf/models/detail_pesanan.dart';
-import 'package:aplikasi_restoran_ahmadyusuf/models/meja.dart';
-import 'package:aplikasi_restoran_ahmadyusuf/models/menu.dart';
-import 'package:aplikasi_restoran_ahmadyusuf/models/pesanan.dart';
-import 'package:aplikasi_restoran_ahmadyusuf/models/user.dart';
+import 'package:aplikasi_coffeeshop_ahmadyusuf/models/detail_pesanan.dart';
+import 'package:aplikasi_coffeeshop_ahmadyusuf/models/meja.dart';
+import 'package:aplikasi_coffeeshop_ahmadyusuf/models/menu.dart';
+import 'package:aplikasi_coffeeshop_ahmadyusuf/models/pesanan.dart';
+import 'package:aplikasi_coffeeshop_ahmadyusuf/models/user.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -58,7 +58,7 @@ void main() {
         'meja': {'id': 3, 'nomor_meja': '3', 'kapasitas': 4, 'status': 'terisi'},
         'waiter': {'id': 2, 'nama': 'Rina', 'username': 'rina', 'role': 'waitress', 'aktif': true},
         'detail': [
-          {'id': 1, 'pesanan_id': 7, 'menu_id': 1, 'jumlah': 2, 'harga_satuan': 25000, 'subtotal': 50000, 'menu': {'nama_menu': 'Nasi Goreng'}},
+          {'id': 1, 'pesanan_id': 7, 'menu_id': 1, 'jumlah': 2, 'harga_satuan': 25000, 'subtotal': 50000, 'menu': {'nama_menu': 'Cappuccino'}},
         ],
       });
       expect(p.total, 60000);
@@ -66,7 +66,7 @@ void main() {
       expect(p.kodeBayar, 'abc');
       expect(p.meja!.isKosong(), isFalse);
       expect(p.waiter!.nama, 'Rina');
-      expect(p.detail.single.namaMenu, 'Nasi Goreng');
+      expect(p.detail.single.namaMenu, 'Cappuccino');
       expect(p.tanggal, isNotNull);
     });
   });

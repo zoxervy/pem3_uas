@@ -1,11 +1,11 @@
-# aplikasi_restoran_ahmadyusuf
+# aplikasi_coffeeshop_ahmadyusuf
 
-Aplikasi pemesanan restoran: pelanggan memesan lewat QR meja, kasir menugaskan waitress,
+Aplikasi pemesanan coffee shop: pelanggan memesan lewat QR meja, kasir menugaskan waitress,
 waitress memvalidasi pesanan dan menampilkan QR pembayaran, lalu mengantar pesanan.
 
 | Folder | Isi |
 |---|---|
-| `aplikasi_restoran_ahmadyusuf/` | Flutter web (MVC + provider): pelanggan, waitress, kasir, admin |
+| `aplikasi_coffeeshop_ahmadyusuf/` | Flutter web (MVC + provider): pelanggan, waitress, kasir, admin |
 | `backend/` | REST API PHP native (tanpa framework), database MySQL/MariaDB. Panduan Laragon: `backend/README.md` |
 | `deploy/` | `setup-server.sh` (sekali, butuh sudo) dan `redeploy.sh` (deploy ulang) |
 
@@ -15,10 +15,10 @@ waitress memvalidasi pesanan dan menampilkan QR pembayaran, lalu mengantar pesan
 # 1. Backend: salin folder backend ke C:\laragon\www\resto-api, Start All di Laragon, lalu di Terminal Laragon:
 cd C:\laragon\www\resto-api
 php setup.php                 # buat .env, database "resto", tabel, dan data demo
-php tests/uji_api.php         # opsional: 9 test API
+php tests/uji_api.php         # opsional: 11 test API
 
 # 2. Flutter (debug otomatis memakai http://localhost/resto-api/api)
-cd aplikasi_restoran_ahmadyusuf
+cd aplikasi_coffeeshop_ahmadyusuf
 flutter pub get
 flutter run -d chrome --web-port 8080
 ```

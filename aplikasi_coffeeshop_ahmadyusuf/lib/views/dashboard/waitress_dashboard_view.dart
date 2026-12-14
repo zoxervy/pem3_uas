@@ -5,12 +5,13 @@ import '../../models/meja.dart';
 import '../../routes.dart';
 import '../../ui.dart';
 import '../../widgets/app_scaffold.dart';
+import '../../widgets/kartu_bonus.dart';
 import '../../widgets/refresh_on_return.dart';
 import '../../widgets/state_views.dart';
 import '../../widgets/stat_card.dart';
 import '../../widgets/status_chip.dart';
 
-/// Dashboard waitress: ringkasan tugas + status meja.
+/// Dashboard waitress: ringkasan tugas, bonus hari ini (milik sendiri), dan status meja.
 class WaitressDashboardView extends StatefulWidget {
   const WaitressDashboardView({super.key});
 
@@ -53,6 +54,10 @@ class _WaitressDashboardViewState extends State<WaitressDashboardView> {
                 StatCard(ikon: Icons.room_service_outlined, label: 'Siap diantar', nilai: '${d.angka('siap_antar')}', warna: const Color(0xFF1565C0)),
                 StatCard(ikon: Icons.inbox_outlined, label: 'Belum ditugaskan', nilai: '${d.angka('belum_ditugaskan')}', warna: const Color(0xFF546E7A)),
               ]),
+              if (d.data['bonus'] is Map) ...[
+                const SectionTitle('Bonus saya hari ini'),
+                KartuBonus(Map<String, dynamic>.from(d.data['bonus'] as Map)),
+              ],
               const SectionTitle('Status meja'),
               Wrap(spacing: 10, runSpacing: 10, children: [
                 for (final m in meja)

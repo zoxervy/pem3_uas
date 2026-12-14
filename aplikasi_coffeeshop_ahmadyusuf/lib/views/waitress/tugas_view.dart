@@ -94,6 +94,7 @@ class _TugasViewState extends State<TugasView> with PollingMixin {
               onPressed: () => tampilkanQrBayar(context, p).then((_) => _muat()),
               icon: const Icon(Icons.qr_code_2),
               label: const Text('Tampilkan QR bayar')),
+          TextButton.icon(onPressed: () => _batal(p), icon: const Icon(Icons.cancel_outlined), label: const Text('Batal')),
         ],
       'lunas' => [
           FilledButton.icon(
@@ -107,7 +108,7 @@ class _TugasViewState extends State<TugasView> with PollingMixin {
 
   String? _info(Pesanan p) => switch (p.status) {
         'menunggu_konfirmasi' => p.belumDitugaskan ? 'Belum ditugaskan kasir' : 'Datangi meja dan cek pesanan',
-        'menunggu_pembayaran' => 'Pelanggan bayar tunai? Arahkan ke kasir.',
+        'menunggu_pembayaran' => 'Bayar tunai? Terima uangnya, serahkan ke kasir.',
         'lunas' => 'Sudah dibayar, antar ke meja',
         _ => null,
       };

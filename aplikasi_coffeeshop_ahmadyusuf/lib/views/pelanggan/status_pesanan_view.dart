@@ -112,7 +112,7 @@ class _StatusPesananViewState extends State<StatusPesananView> with PollingMixin
                     FilledButton.icon(
                       onPressed: () => Navigator.pushReplacement(context,
                           MaterialPageRoute(builder: (_) => MenuPelangganView(kodeMeja: widget.kodeMeja!))),
-                      icon: const Icon(Icons.restaurant_menu),
+                      icon: const Icon(Icons.local_cafe_outlined),
                       label: const Text('Pesan lagi'),
                       style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                     ),

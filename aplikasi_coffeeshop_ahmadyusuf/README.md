@@ -1,4 +1,4 @@
-# aplikasi_restoran_ahmadyusuf
+# aplikasi_coffeeshop_ahmadyusuf
 
 Flutter web (MVC + provider) untuk pelanggan, waitress, kasir, dan admin.
 

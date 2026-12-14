@@ -6,10 +6,11 @@ import '../../ui.dart';
 import '../../widgets/app_scaffold.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/format.dart';
+import '../../widgets/kartu_bonus.dart';
 import '../../widgets/state_views.dart';
 import '../../widgets/stat_card.dart';
 
-/// Halaman 7: laporan penjualan per periode, per waitress, dan per menu.
+/// Halaman 7: laporan penjualan per periode, per waitress, bonus waitress, dan per menu.
 class LaporanView extends StatefulWidget {
   const LaporanView({super.key});
 
@@ -52,6 +53,7 @@ class _LaporanViewState extends State<LaporanView> {
     final c = context.watch<LaporanController>();
     final waitress = c.daftar('per_waitress');
     final menu = c.daftar('per_menu');
+    final bonus = c.daftar('bonus_waitress');
     return HalamanScaffold(
       judul: 'Laporan Penjualan',
       body: AsyncBody(
@@ -100,6 +102,33 @@ class _LaporanViewState extends State<LaporanView> {
                       ),
                   ]),
           ),
+          const SectionTitle('Bonus waitress (estimasi)'),
+          Card(
+            child: Column(children: [
+              if (bonus.isEmpty)
+                const ListTile(title: Text('Belum ada pesanan diantar pada periode ini.'))
+              else ...[
+                for (final w in bonus)
+                  ListTile(
+                    leading: const Icon(Icons.workspace_premium_outlined),
+                    title: Text('${w['nama']}'),
+                    subtitle: Text('${w['pesanan_disajikan']} pesanan diantar · nilai ${rupiah(toInt(w['nilai_pesanan']))}'),
+                    trailing: Text(rupiah(toInt(w['bonus'])), style: const TextStyle(fontWeight: FontWeight.w600)),
+                  ),
+                ListTile(
+                  title: const Text('Total bonus', style: TextStyle(fontWeight: FontWeight.bold)),
+                  trailing: Text(rupiah(toInt(c.data['total_bonus'])), style: const TextStyle(fontWeight: FontWeight.bold)),
+                ),
+              ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: Text(
+                  'Aturan per waitress per hari: ${teksAturanBonus(c.data['aturan_bonus'] as List?)}. ${toStr(c.data['keterangan_bonus'])}',
+                  style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor),
+                ),
+              ),
+            ]),
+          ),
           const SectionTitle('Penjualan per menu'),
           Card(
             child: menu.isEmpty
@@ -107,7 +136,7 @@ class _LaporanViewState extends State<LaporanView> {
                 : Column(children: [
                     for (final m in menu)
                       ListTile(
-                        leading: const Icon(Icons.restaurant_menu),
+                        leading: const Icon(Icons.local_cafe_outlined),
                         title: Text('${m['nama_menu']}'),
                         subtitle: Text('${m['terjual']} porsi terjual'),
                         trailing: Text(rupiah(toInt(m['total'])),

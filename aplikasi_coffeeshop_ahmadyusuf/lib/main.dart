@@ -23,19 +23,19 @@ import 'views/pelanggan/menu_pelanggan_view.dart';
 
 // Catatan performa: pohon aksesibilitas TIDAK dipaksa aktif (berat saat scroll di HP).
 // Flutter web tetap menyediakan tombol "Enable accessibility" untuk pembaca layar.
-void main() => runApp(const AplikasiRestoran());
+void main() => runApp(const AplikasiCoffeeShop());
 
-class AplikasiRestoran extends StatefulWidget {
-  const AplikasiRestoran({super.key, this.api});
+class AplikasiCoffeeShop extends StatefulWidget {
+  const AplikasiCoffeeShop({super.key, this.api});
 
   /// Boleh diganti saat testing (mis. ApiService dengan MockClient).
   final ApiService? api;
 
   @override
-  State<AplikasiRestoran> createState() => _AplikasiRestoranState();
+  State<AplikasiCoffeeShop> createState() => _AplikasiCoffeeShopState();
 }
 
-class _AplikasiRestoranState extends State<AplikasiRestoran> {
+class _AplikasiCoffeeShopState extends State<AplikasiCoffeeShop> {
   late final ApiService _api = widget.api ?? ApiService();
   late final AuthController _auth = AuthController(_api);
   final GlobalKey<NavigatorState> _navKey = GlobalKey<NavigatorState>();
@@ -78,13 +78,13 @@ class _AplikasiRestoranState extends State<AplikasiRestoran> {
         ChangeNotifierProvider(create: (_) => PelangganController(_api)),
       ],
       child: MaterialApp(
-        title: 'Aplikasi Restoran',
+        title: 'Aplikasi Coffee Shop',
         debugShowCheckedModeBanner: false,
         navigatorKey: _navKey,
         navigatorObservers: [routeObserver],
         theme: ThemeData(
           useMaterial3: true,
-          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFFD35400)),
+          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF6F4E37)),
           inputDecorationTheme: const InputDecorationTheme(border: OutlineInputBorder()),
           // tanpa bayangan: lebih ringan digambar di HP
           cardTheme: const CardThemeData(elevation: 0, margin: EdgeInsets.zero),

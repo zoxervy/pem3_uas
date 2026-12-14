@@ -4,8 +4,8 @@
 !.env.example
 
 # Dependensi & hasil build (bisa dibuat ulang)
-aplikasi_restoran_ahmadyusuf/build/
-aplikasi_restoran_ahmadyusuf/.dart_tool/
+aplikasi_coffeeshop_ahmadyusuf/build/
+aplikasi_coffeeshop_ahmadyusuf/.dart_tool/
 
 # Database lokal & log
 *.sqlite

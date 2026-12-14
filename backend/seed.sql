@@ -7,19 +7,19 @@ INSERT INTO users (nama, username, password, role, no_hp, aktif, created_at, upd
   ('Budi', 'budi', '$2y$10$pUfG1NqM/nAKPPUuHH4PX.s5d8bcmq2kaqiVXUHepFCEA.eW5W0G.', 'waitress', '081200000002', 1, NOW(), NOW()),
   ('Sari', 'sari', '$2y$10$u4ieI3ro0a0cghqIuEXMKe9ZV9K3nzhmtp.QwSIwlf48U4ckwA9X.', 'kasir', '081200000003', 1, NOW(), NOW());
 
-INSERT INTO kategori (id, nama_kategori) VALUES (1, 'Makanan'), (2, 'Minuman'), (3, 'Snack');
+INSERT INTO kategori (id, nama_kategori) VALUES (1, 'Kopi'), (2, 'Non-Kopi'), (3, 'Makanan Ringan');
 
 INSERT INTO menu (kategori_id, nama_menu, harga, deskripsi) VALUES
-  (1, 'Nasi Goreng Spesial', 25000, 'Nasi goreng dengan telur dan ayam suwir'),
-  (1, 'Mie Goreng', 22000, 'Mie goreng sayur dan telur'),
-  (1, 'Ayam Bakar', 30000, 'Ayam bakar bumbu kecap + nasi'),
-  (1, 'Soto Ayam', 20000, 'Soto ayam kuah bening'),
-  (2, 'Es Teh Manis', 5000, NULL),
-  (2, 'Es Jeruk', 8000, NULL),
-  (2, 'Kopi Hitam', 10000, NULL),
-  (2, 'Air Mineral', 4000, NULL),
-  (3, 'Kentang Goreng', 15000, NULL),
-  (3, 'Pisang Goreng', 12000, NULL);
+  (1, 'Espresso', 18000, 'Single shot espresso'),
+  (1, 'Americano', 22000, 'Espresso dengan air panas'),
+  (1, 'Cappuccino', 28000, 'Espresso, susu, dan busa susu tebal'),
+  (1, 'Kopi Susu Gula Aren', 25000, 'Es kopi susu dengan gula aren'),
+  (2, 'Matcha Latte', 28000, NULL),
+  (2, 'Coklat Panas', 24000, NULL),
+  (2, 'Teh Tarik', 18000, NULL),
+  (2, 'Air Mineral', 6000, NULL),
+  (3, 'Croissant', 22000, NULL),
+  (3, 'Kentang Goreng', 20000, NULL);
 
 -- 3 meja; kode_qr = isi QR yang ditempel di meja
 INSERT INTO meja (nomor_meja, kapasitas, kode_qr) VALUES

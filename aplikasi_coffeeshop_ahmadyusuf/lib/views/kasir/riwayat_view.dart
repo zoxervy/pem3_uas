@@ -20,6 +20,12 @@ class RiwayatView extends StatefulWidget {
 class _RiwayatViewState extends State<RiwayatView> {
   DateTimeRange? _periode;
 
+  String _metode(Pesanan p) => switch (p.metodeBayar) {
+        'tunai' => 'Tunai',
+        'qris' => 'QRIS',
+        _ => 'Metode tidak tercatat',
+      };
+
   @override
   void initState() {
     super.initState();
@@ -66,6 +72,7 @@ class _RiwayatViewState extends State<RiwayatView> {
                   ]),
                 ),
               const Divider(),
+              _baris('Metode bayar', _metode(d)),
               _baris('Total', rupiah(d.total)),
               _baris('Bayar', rupiah(d.bayar ?? 0)),
               _baris('Kembalian', rupiah(d.kembalian ?? 0)),
@@ -130,7 +137,7 @@ class _RiwayatViewState extends State<RiwayatView> {
                       onTap: () => _detail(p),
                       leading: const CircleAvatar(child: Icon(Icons.receipt_long_outlined)),
                       title: Text('${p.kodePesanan} · Meja ${p.meja?.nomorMeja ?? '-'}'),
-                      subtitle: Text('${tanggalJam(p.waktuBayar)}\nWaitress ${p.waiter?.nama ?? '-'} · Kasir ${p.kasir?.nama ?? '-'}'),
+                      subtitle: Text('${_metode(p)} · ${tanggalJam(p.waktuBayar)}\nWaitress ${p.waiter?.nama ?? '-'} · Kasir ${p.kasir?.nama ?? '-'}'),
                       isThreeLine: true,
                       trailing: Text(rupiah(p.total), style: const TextStyle(fontWeight: FontWeight.bold)),
                     ),

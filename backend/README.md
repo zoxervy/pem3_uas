@@ -1,6 +1,6 @@
 # Backend API (PHP native)
 
-REST API untuk aplikasi restoran. PHP 8.1+ dan MySQL/MariaDB, tanpa framework dan tanpa Composer.
+REST API untuk aplikasi coffee shop. PHP 8.1+ dan MySQL/MariaDB, tanpa framework dan tanpa Composer.
 
 ```
 public/index.php     satu-satunya pintu masuk (+ .htaccess untuk Apache)
@@ -32,8 +32,8 @@ Butuh Laragon dengan PHP 8.1+ dan MySQL (atau MariaDB), serta Flutter SDK.
    8 tabel, data demo, lalu menampilkan link QR ketiga meja.
    Database yang sudah berisi tabel tidak diubah; untuk mengulang dari awal: `php setup.php --reset`.
 3. Cek di browser: `http://localhost/resto-api/api/publik/meja/xxx` harus menampilkan
-   `{"message":"QR meja tidak dikenali."}`. Opsional: `php tests/uji_api.php` (9 test, data uji di-rollback).
-4. Jalankan Flutter dari folder `aplikasi_restoran_ahmadyusuf`:
+   `{"message":"QR meja tidak dikenali."}`. Opsional: `php tests/uji_api.php` (11 test, data uji di-rollback).
+4. Jalankan Flutter dari folder `aplikasi_coffeeshop_ahmadyusuf`:
    ```
    flutter pub get
    flutter run -d chrome --web-port 8080

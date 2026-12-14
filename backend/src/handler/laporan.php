@@ -58,6 +58,8 @@ function laporanPenjualan(Req $r): array
     $dibayar = "p.status IN ('lunas','disajikan') AND DATE(p.waktu_bayar) BETWEEN ? AND ?";
     $param = [$dari, $sampai];
     $ringkas = Db::satu("SELECT COUNT(*) n, COALESCE(SUM(p.total), 0) total FROM pesanan p WHERE $dibayar", $param);
+    $bonus = array_values(rekapBonus($dari, $sampai));
+    usort($bonus, fn ($a, $b) => $b['bonus'] <=> $a['bonus'] ?: strcmp($a['nama'], $b['nama']));
 
     return [
         'dari' => $dari,
@@ -73,6 +75,11 @@ function laporanPenjualan(Req $r): array
             Db::semua("SELECT m.id menu_id, m.nama_menu, SUM(d.jumlah) terjual, SUM(d.subtotal) total FROM pesanan p
                 JOIN detail_pesanan d ON d.pesanan_id = p.id JOIN menu m ON m.id = d.menu_id
                 WHERE $dibayar GROUP BY m.id, m.nama_menu ORDER BY terjual DESC", $param)),
+        // F-18: bonus per waitress pada periode yang sama (berdasarkan tanggal antar, tier reset tiap hari).
+        'bonus_waitress' => $bonus,
+        'total_bonus' => array_sum(array_column($bonus, 'bonus')),
+        'aturan_bonus' => BONUS_TIER,
+        'keterangan_bonus' => BONUS_KETERANGAN,
     ];
 }
 
@@ -106,6 +113,7 @@ function dashboard(Req $r): array
             'perlu_validasi' => $tugas('menunggu_konfirmasi'),
             'menunggu_bayar' => $tugas('menunggu_pembayaran'),
             'siap_antar' => $tugas('lunas'),
+            'bonus' => bonusHariIni((int) $u['id']),
         ];
     }
 

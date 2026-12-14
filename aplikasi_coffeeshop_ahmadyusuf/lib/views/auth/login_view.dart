@@ -45,9 +45,9 @@ class _LoginViewState extends State<LoginView> {
                 padding: const EdgeInsets.all(24),
                 child: AutofillGroup(
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(Icons.restaurant, size: 56, color: tema.colorScheme.primary),
+                    Icon(Icons.coffee, size: 56, color: tema.colorScheme.primary),
                     const SizedBox(height: 8),
-                    Text('Aplikasi Restoran',
+                    Text('Aplikasi Coffee Shop',
                         style: tema.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
                     const SizedBox(height: 4),
                     Text('Silakan login untuk melanjutkan', style: TextStyle(color: tema.hintColor)),

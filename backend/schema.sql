@@ -1,4 +1,4 @@
--- Struktur database aplikasi restoran (MariaDB / MySQL). Impor sekali ke database kosong.
+-- Struktur database aplikasi coffee shop (MariaDB / MySQL). Impor sekali ke database kosong.
 SET NAMES utf8mb4;
 
 CREATE TABLE `users` (

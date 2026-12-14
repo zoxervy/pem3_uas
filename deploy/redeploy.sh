@@ -4,7 +4,7 @@
 #   SKIP_BUILD=1 bash redeploy.sh   (pakai build/web yang sudah ada)
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-APP="$ROOT/aplikasi_restoran_ahmadyusuf"
+APP="$ROOT/aplikasi_coffeeshop_ahmadyusuf"
 BACKEND="$ROOT/backend"
 WEBROOT="$HOME/www/resto"
 export PATH="$HOME/flutter/bin:$PATH" CI=true FLUTTER_SUPPRESS_ANALYTICS=true

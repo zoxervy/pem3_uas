@@ -22,8 +22,8 @@ class AppDrawer extends StatelessWidget {
       'admin' => const [
           dashboard,
           _Item(Icons.category_outlined, 'Kategori', AppRoutes.kategori),
-          _Item(Icons.restaurant_menu, 'Menu', AppRoutes.menu),
-          _Item(Icons.table_restaurant_outlined, 'Meja', AppRoutes.meja),
+          _Item(Icons.local_cafe_outlined, 'Menu', AppRoutes.menu),
+          _Item(Icons.table_bar_outlined, 'Meja', AppRoutes.meja),
           _Item(Icons.qr_code_2, 'QR Meja', AppRoutes.qrMeja),
           _Item(Icons.people_outline, 'User', AppRoutes.user),
           _Item(Icons.receipt_long_outlined, 'Riwayat Transaksi', AppRoutes.riwayat),

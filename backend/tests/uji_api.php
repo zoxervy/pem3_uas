@@ -62,16 +62,16 @@ function userBaru(string $role, string $nama = 'Uji', array $lain = []): array
     return ['id' => $id, 'username' => $username, 'nama' => $nama, 'token' => Auth::buatToken($id)];
 }
 
-/** Kategori, 2 menu (nasi 25.000, teh 5.000), dan 1 meja baru. */
+/** Kategori, 2 menu (kopi 25.000, teh 5.000), dan 1 meja baru. */
 function siapkan(): array
 {
     $k = Db::sisip('kategori', ['nama_kategori' => 'Uji ' . acak(4)]);
-    $nasi = Db::sisip('menu', ['kategori_id' => $k, 'nama_menu' => 'Nasi Uji', 'harga' => 25000]);
+    $kopi = Db::sisip('menu', ['kategori_id' => $k, 'nama_menu' => 'Kopi Uji', 'harga' => 25000]);
     $teh = Db::sisip('menu', ['kategori_id' => $k, 'nama_menu' => 'Teh Uji', 'harga' => 5000]);
     $kode = acak(32);
     $meja = Db::sisip('meja', ['nomor_meja' => 'U' . acak(5), 'kapasitas' => 4, 'kode_qr' => $kode]);
 
-    return [$nasi, $teh, $meja, $kode];
+    return [$kopi, $teh, $meja, $kode];
 }
 
 function pelangganPesan(string $kode, array $items): array
@@ -82,7 +82,7 @@ function pelangganPesan(string $kode, array $items): array
     return $p;
 }
 
-echo "API restoran (PHP native)\n";
+echo "API coffee shop (PHP native)\n";
 
 uji('login benar, salah, nonaktif, input kosong', function () {
     $u = userBaru('kasir');
@@ -124,14 +124,14 @@ uji('QR meja tidak dikenal; kode QR hanya untuk admin', function () {
 });
 
 uji('alur lengkap: QR -> tugaskan -> validasi -> bayar -> antar', function () {
-    [$nasi, $teh, $mejaId, $kode] = siapkan();
+    [$kopi, $teh, $mejaId, $kode] = siapkan();
     $rina = userBaru('waitress', 'Rina Uji');
     $budi = userBaru('waitress', 'Budi Uji');
     $kasir = userBaru('kasir', 'Kasir Uji');
     $admin = userBaru('admin');
     $sebelum = status(api('GET', '/laporan/penjualan', [], $admin['token']), 200, 'laporan awal');
 
-    $p = pelangganPesan($kode, [['menu_id' => $nasi, 'jumlah' => 2], ['menu_id' => $teh, 'jumlah' => 1, 'catatan' => 'tanpa es']]);
+    $p = pelangganPesan($kode, [['menu_id' => $kopi, 'jumlah' => 2], ['menu_id' => $teh, 'jumlah' => 1, 'catatan' => 'tanpa es']]);
     $id = $p['id'];
     harus($p['total'] === 55000 && $p['detail'][1]['catatan'] === 'tanpa es', 'total dihitung server: 55.000');
     harus(Db::nilai('SELECT status FROM meja WHERE id = ?', [$mejaId]) === 'terisi', 'meja jadi terisi');
@@ -147,7 +147,7 @@ uji('alur lengkap: QR -> tugaskan -> validasi -> bayar -> antar', function () {
     status(api('POST', "/pesanan/$id/konfirmasi", [], $budi['token']), 403, 'Budi validasi tugas Rina');
     status(api('POST', "/pesanan/$id/ambil", [], $budi['token']), 422, 'Budi ambil tugas Rina');
 
-    $u = status(api('PUT', "/pesanan/$id/items", ['items' => [['menu_id' => $nasi, 'jumlah' => 3]]], $rina['token']), 200, 'Rina ubah item');
+    $u = status(api('PUT', "/pesanan/$id/items", ['items' => [['menu_id' => $kopi, 'jumlah' => 3]]], $rina['token']), 200, 'Rina ubah item');
     harus($u['total'] === 75000, 'total dihitung ulang: 75.000');
     status(api('POST', '/publik/bayar/apasaja'), 404, 'kode bayar ngawur');
     $k = status(api('POST', "/pesanan/$id/konfirmasi", [], $rina['token']), 200, 'Rina validasi');
@@ -182,10 +182,10 @@ uji('alur lengkap: QR -> tugaskan -> validasi -> bayar -> antar', function () {
 });
 
 uji('waitress ambil sendiri, kasir terima tunai', function () {
-    [$nasi, , , $kode] = siapkan();
+    [$kopi, , , $kode] = siapkan();
     $rina = userBaru('waitress');
     $kasir = userBaru('kasir');
-    $id = pelangganPesan($kode, [['menu_id' => $nasi, 'jumlah' => 2]])['id'];
+    $id = pelangganPesan($kode, [['menu_id' => $kopi, 'jumlah' => 2]])['id'];
     harus(in_array($id, array_column(status(api('GET', '/pesanan', [], $rina['token']), 200, 'daftar'), 'id'), true), 'pesanan baru terlihat');
     status(api('POST', "/pesanan/$id/ambil", [], $rina['token']), 200, 'ambil');
     status(api('POST', "/pesanan/$id/konfirmasi", [], $rina['token']), 200, 'validasi');
@@ -195,26 +195,26 @@ uji('waitress ambil sendiri, kasir terima tunai', function () {
 });
 
 uji('batal sebelum bayar mengosongkan meja', function () {
-    [$nasi, , $mejaId, $kode] = siapkan();
+    [$kopi, , $mejaId, $kode] = siapkan();
     $kasir = userBaru('kasir');
-    $id = pelangganPesan($kode, [['menu_id' => $nasi, 'jumlah' => 1]])['id'];
+    $id = pelangganPesan($kode, [['menu_id' => $kopi, 'jumlah' => 1]])['id'];
     $b = status(api('POST', "/pesanan/$id/batal", [], $kasir['token']), 200, 'batal');
     harus($b['status'] === 'batal' && Db::nilai('SELECT status FROM meja WHERE id = ?', [$mejaId]) === 'kosong', 'batal + meja kosong');
 });
 
 uji('menu habis ditolak, input pesanan divalidasi', function () {
-    [$nasi, , , $kode] = siapkan();
-    Db::ubah('menu', ['tersedia' => 0], $nasi);
-    status(api('POST', "/publik/meja/$kode/pesanan", ['items' => [['menu_id' => $nasi, 'jumlah' => 1]]]), 422, 'menu habis');
+    [$kopi, , , $kode] = siapkan();
+    Db::ubah('menu', ['tersedia' => 0], $kopi);
+    status(api('POST', "/publik/meja/$kode/pesanan", ['items' => [['menu_id' => $kopi, 'jumlah' => 1]]]), 422, 'menu habis');
     status(api('POST', "/publik/meja/$kode/pesanan", ['items' => []]), 422, 'tanpa item');
     status(api('POST', "/publik/meja/$kode/pesanan", ['items' => [['menu_id' => 999999, 'jumlah' => 1]]]), 422, 'menu tidak ada');
-    status(api('POST', "/publik/meja/$kode/pesanan", ['items' => [['menu_id' => $nasi, 'jumlah' => 0]]]), 422, 'jumlah 0');
+    status(api('POST', "/publik/meja/$kode/pesanan", ['items' => [['menu_id' => $kopi, 'jumlah' => 0]]]), 422, 'jumlah 0');
     $d = api('POST', "/publik/meja/$kode/pesanan", ['items' => [['menu_id' => "1 OR 1=1", 'jumlah' => 1]]]);
     status($d, 422, 'menu_id berisi SQL ditolak');
 });
 
 uji('admin: kelola user, kategori, menu, meja, QR baru', function () {
-    [$nasi, , $mejaId, $kode] = siapkan();
+    [$kopi, , $mejaId, $kode] = siapkan();
     $a = userBaru('admin');
     $u = status(api('POST', '/users', ['nama' => 'Dewi', 'username' => 'uji_dewi', 'password' => '123456', 'role' => 'kasir'], $a['token']), 201, 'tambah user');
     harus(password_verify('123456', Db::nilai('SELECT password FROM users WHERE id = ?', [$u['id']])), 'password di-hash');
@@ -240,6 +240,74 @@ uji('admin: kelola user, kategori, menu, meja, QR baru', function () {
     $baru = status(api('POST', "/meja/$mejaId/qr-baru", [], $a['token']), 200, 'QR baru')['kode_qr'];
     harus($baru !== $kode, 'kode QR berubah');
     status(api('GET', "/publik/meja/$kode"), 404, 'QR lama tidak berlaku');
+});
+
+/** Sisipkan pesanan langsung ke database (untuk uji bonus), status & waktu bisa diatur. */
+function pesananUji(int $mejaId, int $waiterId, int $total, string $status, ?string $antar, ?string $bayar = 'x'): int
+{
+    $waktu = $antar ?? sekarang();
+
+    return Db::sisip('pesanan', [
+        'kode_pesanan' => 'UJI-' . acak(10), 'meja_id' => $mejaId, 'waiter_id' => $waiterId, 'tanggal' => $waktu,
+        'status' => $status, 'total' => $total, 'waktu_bayar' => $bayar === null ? null : $waktu, 'waktu_antar' => $antar,
+    ]);
+}
+
+uji('bonus: persen per tier dan pembulatan rupiah', function () {
+    foreach ([1 => 1, 5 => 1, 6 => 2, 10 => 2, 11 => 3, 50 => 3] as $ke => $persen) {
+        harus(persenBonus($ke) === $persen, "pesanan ke-$ke harus $persen%");
+    }
+    harus(nilaiBonus(12345, 1) === 123 && nilaiBonus(12350, 1) === 124, '1%: 123,45 -> 123; 123,5 -> 124');
+    harus(nilaiBonus(12345, 11) === 370 && nilaiBonus(0, 1) === 0, '3%: 370,35 -> 370; nilai 0 -> 0');
+});
+
+uji('bonus: batas tier 5/6 dan 10/11, tidak retroaktif, pengecualian, reset harian', function () {
+    [, , $mejaId] = siapkan();
+    $rina = userBaru('waitress', 'Rina Bonus');
+    $budi = userBaru('waitress', 'Budi Bonus');
+    $admin = userBaru('admin');
+    $hari = hariIni();
+    $kemarin = date('Y-m-d', strtotime('-1 day'));
+
+    // Pesanan dengan waktu antar sama: urutan ditentukan id. 12 x 10.000.
+    for ($i = 1; $i <= 12; $i++) {
+        pesananUji($mejaId, $rina['id'], 10000, 'disajikan', "$hari 00:00:01");
+    }
+    // Tidak dihitung: batal, lunas belum diantar, disajikan tanpa waktu bayar, milik waitress lain.
+    pesananUji($mejaId, $rina['id'], 999999, 'batal', null, null);
+    pesananUji($mejaId, $rina['id'], 999999, 'lunas', null);
+    pesananUji($mejaId, $rina['id'], 999999, 'disajikan', "$hari 00:00:02", null);
+    pesananUji($mejaId, $budi['id'], 40000, 'disajikan', "$hari 00:00:03");
+    // Kemarin 5 pesanan: tier hari ini tetap mulai dari 1%.
+    for ($i = 1; $i <= 5; $i++) {
+        pesananUji($mejaId, $rina['id'], 20000, 'disajikan', "$kemarin 12:00:00");
+    }
+
+    // 5 x 100 + 5 x 200 + 2 x 300 = 2.100 (bukan 12 x 300: tidak retroaktif).
+    $d = status(api('GET', '/dashboard', [], $rina['token']), 200, 'dashboard Rina')['bonus'];
+    harus($d['pesanan_disajikan'] === 12 && $d['nilai_pesanan'] === 120000 && $d['bonus'] === 2100, 'bonus hari ini Rina 2.100: ' . json_encode($d));
+    harus($d['pesanan_berikutnya_ke'] === 13 && $d['persen_berikutnya'] === 3 && $d['tier_berikutnya'] === null, 'sudah tier tertinggi');
+    harus(count($d['aturan']) === 3 && str_contains($d['keterangan'], 'estimasi'), 'aturan ikut dikirim');
+
+    $b = status(api('GET', '/dashboard', [], $budi['token']), 200, 'dashboard Budi')['bonus'];
+    harus($b['bonus'] === 400 && $b['pesanan_disajikan'] === 1, 'Budi hanya melihat bonusnya sendiri (1% x 40.000)');
+    harus($b['tier_berikutnya'] === ['mulai_pesanan_ke' => 6, 'persen' => 2], 'info tier berikutnya');
+
+    // Batas tepat: pesanan ke-5 masih 1%, ke-6 sudah 2%; ke-10 masih 2%, ke-11 sudah 3%.
+    $rekap = fn ($dari, $sampai) => array_column(
+        status(api('GET', "/laporan/penjualan?dari=$dari&sampai=$sampai", [], $admin['token']), 200, 'laporan')['bonus_waitress'], null, 'waiter_id');
+    harus(rekapBonus($hari, $hari, $rina['id'])[$rina['id']]['bonus'] === 2100, 'rekap fungsi sama dengan dashboard');
+    $hariIni = $rekap($hari, $hari);
+    harus($hariIni[$rina['id']]['bonus'] === 2100 && $hariIni[$budi['id']]['bonus'] === 400, 'rekap admin hari ini per waitress');
+    // Kemarin 5 x 1% x 20.000 = 1.000; dua hari = 3.100 (bukan 17 pesanan berurutan).
+    harus($rekap($kemarin, $kemarin)[$rina['id']]['bonus'] === 1000, 'rekap kemarin 1.000');
+    $dua = $rekap($kemarin, $hari)[$rina['id']];
+    harus($dua['bonus'] === 3100 && $dua['pesanan_disajikan'] === 17, 'periode 2 hari: tier reset harian, 3.100');
+
+    // Bonus tidak mengubah tagihan.
+    harus((int) Db::nilai('SELECT SUM(total) FROM pesanan WHERE waiter_id = ? AND status = ?', [$rina['id'], 'disajikan']) === 120000 + 100000 + 999999,
+        'total pesanan tidak berubah');
+    status(api('GET', '/laporan/penjualan', [], $rina['token']), 403, 'waitress tidak bisa melihat rekap semua waitress');
 });
 
 uji('log aktivitas: paginasi & filter', function () {
