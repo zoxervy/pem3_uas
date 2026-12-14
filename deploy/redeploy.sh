@@ -24,6 +24,9 @@ mkdir -p "$(dirname "$WEBROOT")"
 rm -rf "$WEBROOT.new" "$WEBROOT.old"
 cp -a "$APP/build/web" "$WEBROOT.new"
 chmod -R a+rX "$WEBROOT.new"
+# Cloudflare & browser (Firefox/Safari) cache main.dart.js: beri ?v=hash biar tiap deploy URL-nya baru
+V=$(md5sum "$WEBROOT.new/main.dart.js" | cut -c1-8)
+sed -i "s#mainJsPath\":\"main.dart.js\"#mainJsPath\":\"main.dart.js?v=$V\"#" "$WEBROOT.new/flutter_bootstrap.js"
 [ -d "$WEBROOT" ] && mv "$WEBROOT" "$WEBROOT.old"
 mv "$WEBROOT.new" "$WEBROOT"
 rm -rf "$WEBROOT.old"
