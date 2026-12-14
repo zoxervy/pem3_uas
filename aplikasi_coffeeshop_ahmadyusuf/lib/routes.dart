@@ -59,7 +59,7 @@ class AppRoutes {
   static Route<dynamic> generate(RouteSettings settings, AuthController auth) {
     final nama = settings.name ?? '';
     if (!boleh(nama, auth.user?.role)) {
-      return MaterialPageRoute(settings: settings, builder: (_) => const AksesDitolakView());
+      return _tanpaAnimasi(settings, const AksesDitolakView());
     }
     final Widget halaman = switch (nama) {
       kategori => const KategoriView(),
@@ -81,7 +81,7 @@ class AppRoutes {
       riwayat => const RiwayatView(),
       _ => const AksesDitolakView(),
     };
-    return MaterialPageRoute(settings: settings, builder: (_) => halaman);
+    return _tanpaAnimasi(settings, halaman);
   }
 }
 
@@ -116,3 +116,11 @@ class AksesDitolakView extends StatelessWidget {
         body: const Center(child: Text('Anda tidak punya akses ke halaman ini.')),
       );
 }
+
+/// Pindah halaman langsung tanpa animasi zoom bawaan Material (terasa patah di web, apalagi saat drawer menutup).
+Route<dynamic> _tanpaAnimasi(RouteSettings settings, Widget halaman) => PageRouteBuilder(
+      settings: settings,
+      pageBuilder: (_, _, _) => halaman,
+      transitionDuration: Duration.zero,
+      reverseTransitionDuration: Duration.zero,
+    );
