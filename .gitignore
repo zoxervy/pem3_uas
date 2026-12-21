@@ -16,6 +16,15 @@ aplikasi_coffeeshop_ahmadyusuf/.dart_tool/
 dokumen/
 *.pdf
 
+# Materi belajar lokal
+/Coffee_Shop_12_HTML.zip
+/LANGKAH_DEBUG_DAN_DEPLOY_COFFEE_SHOP.md
+/NASKAH_VIDEO_COFFEE_SHOP.md
+/PANDUAN_INTERAKTIF.html
+/PANDUAN_MEMAHAMI_KODE.md
+/PPT_Bedah_Kode_Coffee_Shop.pptx
+/PPT_Bedah_Kode_Coffee_Shop_Revisi.pptx
+
 # Editor & sistem operasi
 .DS_Store
 Thumbs.db
