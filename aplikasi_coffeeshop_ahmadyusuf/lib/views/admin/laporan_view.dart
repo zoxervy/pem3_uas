@@ -138,7 +138,7 @@ class _LaporanViewState extends State<LaporanView> {
                       ListTile(
                         leading: const Icon(Icons.local_cafe_outlined),
                         title: Text('${m['nama_menu']}'),
-                        subtitle: Text('${m['terjual']} porsi terjual'),
+                        subtitle: Text('${m['terjual']} item terjual'),
                         trailing: Text(rupiah(toInt(m['total'])),
                             style: const TextStyle(fontWeight: FontWeight.w600)),
                       ),

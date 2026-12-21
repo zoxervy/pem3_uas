@@ -69,7 +69,7 @@ class _PesananFormViewState extends State<PesananFormView> {
           controller: teks,
           autofocus: true,
           maxLength: 255,
-          decoration: const InputDecoration(hintText: 'mis. tidak pedas, tanpa es'),
+          decoration: const InputDecoration(hintText: 'mis. less sugar, tanpa es'),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Batal')),

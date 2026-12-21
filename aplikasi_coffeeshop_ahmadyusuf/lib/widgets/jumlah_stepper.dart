@@ -31,7 +31,7 @@ class JumlahStepper extends StatelessWidget {
     return Row(mainAxisSize: MainAxisSize.min, children: [
       IconButton(tooltip: 'Kurangi $namaMenu', icon: Icon(Icons.remove_circle_outline, color: warna), onPressed: onKurang),
       Semantics(
-        label: '$jumlah porsi $namaMenu',
+        label: '$jumlah item $namaMenu',
         excludeSemantics: true,
         child: SizedBox(
           width: 22,

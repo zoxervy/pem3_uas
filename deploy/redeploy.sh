@@ -23,6 +23,10 @@ echo "==> Pasang ke $WEBROOT (ganti sekaligus)"
 mkdir -p "$(dirname "$WEBROOT")"
 rm -rf "$WEBROOT.new" "$WEBROOT.old"
 cp -a "$APP/build/web" "$WEBROOT.new"
+# Sertakan panduan belajar agar tetap tersedia setiap kali web diperbarui.
+if [ -f "$ROOT/PANDUAN_INTERAKTIF.html" ]; then
+  cp "$ROOT/PANDUAN_INTERAKTIF.html" "$WEBROOT.new/panduan.html"
+fi
 chmod -R a+rX "$WEBROOT.new"
 # Cloudflare & browser (Firefox/Safari) cache main.dart.js: beri ?v=hash biar tiap deploy URL-nya baru
 V=$(md5sum "$WEBROOT.new/main.dart.js" | cut -c1-8)
