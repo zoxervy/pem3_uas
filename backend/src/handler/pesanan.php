@@ -80,9 +80,19 @@ function ubahPesanan(int $id, callable $aksi, bool $kodeBayar = false): array
 
 function pastikanTugasSaya(Req $r, array $p): void
 {
-    if ((int) $p['waiter_id'] !== (int) $r->user['id']) {
+    if ($p['waiter_id'] === null || (int) $p['waiter_id'] !== (int) $r->user['id']) {
         gagal(403, 'Pesanan ini bukan tugas Anda.');
     }
+}
+
+function bolehLihatPesanan(Req $r, array $p): bool
+{
+    if ($r->user['role'] !== 'waitress') {
+        return true;
+    }
+
+    return ($p['waiter_id'] !== null && (int) $p['waiter_id'] === (int) $r->user['id'])
+        || ($p['waiter_id'] === null && $p['status'] === 'menunggu_konfirmasi');
 }
 
 // Endpoint staf
@@ -97,12 +107,20 @@ function pesananIndex(Req $r): array
         $param[] = $r->user['id'];
     }
 
-    return fmtPesanan(Db::semua("$sql ORDER BY tanggal", $param), kodeBayar: $r->user['role'] !== 'kasir');
+    return fmtPesanan(Db::semua("$sql ORDER BY tanggal", $param), kodeBayar: $r->user['role'] === 'waitress');
 }
 
 function pesananShow(Req $r): array
 {
-    return pesananJson(Db::cari('pesanan', $r->id())['id'], kodeBayar: $r->user['role'] !== 'kasir');
+    $p = Db::cari('pesanan', $r->id());
+    if (!bolehLihatPesanan($r, $p)) {
+        gagal(403, 'Pesanan ini bukan tugas Anda.');
+    }
+    $milikWaitress = $r->user['role'] === 'waitress'
+        && $p['waiter_id'] !== null
+        && (int) $p['waiter_id'] === (int) $r->user['id'];
+
+    return fmtPesanan([$p], kodeBayar: $milikWaitress)[0];
 }
 
 /** Daftar waitress aktif (pilihan penugasan di layar kasir). */

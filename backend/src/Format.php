@@ -128,7 +128,7 @@ function fmtPesanan(array $daftar, bool $kodeBayar = false, bool $token = false,
         if ($denganDetail) {
             $hasil['detail'] = $detailPer[$p['id']] ?? [];
         }
-        if ($kodeBayar) {
+        if ($kodeBayar && $p['status'] === 'menunggu_pembayaran') {
             $hasil['kode_bayar'] = $p['kode_bayar'];
         }
         if ($token) {

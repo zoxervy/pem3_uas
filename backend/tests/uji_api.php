@@ -310,6 +310,72 @@ uji('bonus: batas tier 5/6 dan 10/11, tidak retroaktif, pengecualian, reset hari
     status(api('GET', '/laporan/penjualan', [], $rina['token']), 403, 'waitress tidak bisa melihat rekap semua waitress');
 });
 
+uji('otorisasi detail pesanan per role dan kepemilikan', function () {
+    [$kopi, $teh, , $kode] = siapkan();
+    $rina = userBaru('waitress', 'Rina Auth');
+    $budi = userBaru('waitress', 'Budi Auth');
+    $kasir = userBaru('kasir', 'Kasir Auth');
+    $admin = userBaru('admin', 'Admin Auth');
+
+    // Pesanan baru belum ditugaskan: kedua waitress boleh melihat detailnya untuk diambil, tanpa kode_bayar/token.
+    $p = pelangganPesan($kode, [['menu_id' => $kopi, 'jumlah' => 1], ['menu_id' => $teh, 'jumlah' => 1]]);
+    $id = $p['id'];
+    foreach ([$rina, $budi, $kasir, $admin] as $u) {
+        $d = status(api('GET', "/pesanan/$id", [], $u['token']), 200, "lihat pesanan baru ({$u['nama']})");
+        harus(count($d['detail']) === 2 && !array_key_exists('kode_bayar', $d) && !array_key_exists('token', $d),
+            "detail pesanan baru aman untuk {$u['nama']}");
+    }
+
+    // Rina mengambil tugas: Rina/kasir/admin boleh melihat detail; Budi ditolak 403.
+    status(api('POST', "/pesanan/$id/ambil", [], $rina['token']), 200, 'Rina ambil pesanan');
+    $dRina = status(api('GET', "/pesanan/$id", [], $rina['token']), 200, 'Rina lihat tugasnya sebelum validasi');
+    harus(!array_key_exists('kode_bayar', $dRina) && !array_key_exists('token', $dRina), 'belum ada kode_bayar sebelum validasi');
+    status(api('GET', "/pesanan/$id", [], $budi['token']), 403, 'Budi dilarang melihat detail tugas Rina');
+    $dKasir = status(api('GET', "/pesanan/$id", [], $kasir['token']), 200, 'kasir lihat detail pesanan');
+    $dAdmin = status(api('GET', "/pesanan/$id", [], $admin['token']), 200, 'admin lihat detail pesanan');
+    harus(!array_key_exists('kode_bayar', $dKasir) && !array_key_exists('kode_bayar', $dAdmin), 'kasir & admin tidak menerima kode_bayar');
+
+    // Setelah divalidasi: hanya waitress pemilik tugas menerima kode_bayar (untuk QR tablet); kasir/admin hanya detail; Budi ditolak 403.
+    $k = status(api('POST', "/pesanan/$id/konfirmasi", [], $rina['token']), 200, 'Rina validasi');
+    $dRinaBayar = status(api('GET', "/pesanan/$id", [], $rina['token']), 200, 'Rina lihat tugasnya saat menunggu_pembayaran');
+    harus(($dRinaBayar['kode_bayar'] ?? null) === $k['kode_bayar'] && !array_key_exists('token', $dRinaBayar),
+        'waitress pemilik menerima kode_bayar saat menunggu_pembayaran');
+    $daftarRina = array_column(status(api('GET', '/pesanan', [], $rina['token']), 200, 'daftar Rina'), null, 'id');
+    harus(($daftarRina[$id]['kode_bayar'] ?? null) === $k['kode_bayar'], 'daftar waitress memuat kode_bayar untuk tugas menunggu_pembayaran');
+
+    status(api('GET', "/pesanan/$id", [], $budi['token']), 403, 'Budi dilarang melihat detail & kode_bayar tugas Rina');
+    foreach ([$kasir, $admin] as $u) {
+        $d = status(api('GET', "/pesanan/$id", [], $u['token']), 200, "lihat menunggu_pembayaran ({$u['nama']})");
+        harus(count($d['detail']) === 2 && !array_key_exists('kode_bayar', $d) && !array_key_exists('token', $d),
+            "{$u['nama']} tidak menerima kode_bayar pada detail");
+        $daftar = array_column(status(api('GET', '/pesanan', [], $u['token']), 200, "daftar ({$u['nama']})"), null, 'id');
+        harus(isset($daftar[$id]) && !array_key_exists('kode_bayar', $daftar[$id]) && !array_key_exists('token', $daftar[$id]),
+            "{$u['nama']} tidak menerima kode_bayar pada daftar");
+    }
+
+    // Setelah dibayar & diantar: Rina masih bisa memantau status tugasnya (QR dialog) tanpa kode_bayar; Budi tetap 403; kasir/admin boleh lihat riwayat.
+    status(api('POST', "/publik/bayar/{$k['kode_bayar']}"), 200, 'bayar QR');
+    $dRinaLunas = status(api('GET', "/pesanan/$id", [], $rina['token']), 200, 'Rina pantau pesanan lunas');
+    harus($dRinaLunas['status'] === 'lunas' && !array_key_exists('kode_bayar', $dRinaLunas), 'kode_bayar tidak muncul lagi setelah lunas');
+    status(api('GET', "/pesanan/$id", [], $budi['token']), 403, 'Budi tetap dilarang melihat pesanan lunas milik Rina');
+
+    status(api('POST', "/pesanan/$id/antar", [], $rina['token']), 200, 'Rina antar');
+    $dRinaSaji = status(api('GET', "/pesanan/$id", [], $rina['token']), 200, 'Rina lihat pesanan disajikan');
+    harus($dRinaSaji['status'] === 'disajikan' && !array_key_exists('kode_bayar', $dRinaSaji), 'kode_bayar tidak muncul setelah disajikan');
+    status(api('GET', "/pesanan/$id", [], $budi['token']), 403, 'Budi dilarang melihat pesanan disajikan milik Rina');
+    foreach ([$kasir, $admin] as $u) {
+        $d = status(api('GET', "/pesanan/$id", [], $u['token']), 200, "riwayat detail ({$u['nama']})");
+        harus($d['status'] === 'disajikan' && count($d['detail']) === 2 && !array_key_exists('kode_bayar', $d),
+            "{$u['nama']} bisa melihat detail riwayat tanpa kode_bayar");
+    }
+
+    // Pesanan tanpa waitress yang sudah dibatalkan kasir: waitress tidak boleh lagi melihat detailnya.
+    $batalId = pelangganPesan($kode, [['menu_id' => $teh, 'jumlah' => 1]])['id'];
+    status(api('POST', "/pesanan/$batalId/batal", [], $kasir['token']), 200, 'kasir batalkan pesanan belum ditugaskan');
+    status(api('GET', "/pesanan/$batalId", [], $rina['token']), 403, 'waitress dilarang melihat pesanan batal tanpa waitress');
+    status(api('GET', "/pesanan/$batalId", [], $kasir['token']), 200, 'kasir boleh melihat pesanan batal');
+});
+
 uji('log aktivitas: paginasi & filter', function () {
     $a = userBaru('admin');
     $d = status(api('GET', "/log-aktivitas?user_id={$a['id']}", [], $a['token']), 200, 'log');

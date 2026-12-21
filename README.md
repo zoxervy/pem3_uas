@@ -15,7 +15,7 @@ waitress memvalidasi pesanan dan menampilkan QR pembayaran, lalu mengantar pesan
 # 1. Backend: salin folder backend ke C:\laragon\www\resto-api, Start All di Laragon, lalu di Terminal Laragon:
 cd C:\laragon\www\resto-api
 php setup.php                 # buat .env, database "resto", tabel, dan data demo
-php tests/uji_api.php         # opsional: 11 test API
+php tests/uji_api.php         # opsional: 12 test API
 
 # 2. Flutter (debug otomatis memakai http://localhost/resto-api/api)
 cd aplikasi_coffeeshop_ahmadyusuf
