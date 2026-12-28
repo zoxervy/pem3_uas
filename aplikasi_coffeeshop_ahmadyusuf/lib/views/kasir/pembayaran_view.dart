@@ -7,6 +7,7 @@ import '../../models/pesanan.dart';
 import '../../ui.dart';
 import '../../widgets/format.dart';
 import '../../widgets/state_views.dart';
+import '../../widgets/struk_dialog.dart';
 
 /// Halaman 13: rincian pesanan, input uang bayar, kembalian, konfirmasi.
 class PembayaranView extends StatefulWidget {
@@ -45,52 +46,9 @@ class _PembayaranViewState extends State<PembayaranView> {
     final hasil = await c.konfirmasi(p, _nilaiBayar);
     if (!mounted) return;
     if (hasil == null) return; // pesan error tampil di banner
-    await _tampilkanStruk(hasil);
+    await tampilkanStrukPembayaran(context, hasil);
     if (mounted) Navigator.pop(context, true);
   }
-
-  Future<void> _tampilkanStruk(Pesanan p) {
-    return showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (c) => AlertDialog(
-        title: const Row(children: [Icon(Icons.check_circle, color: Color(0xFF2E7D32)), SizedBox(width: 8), Text('Pembayaran Lunas')]),
-        content: SizedBox(
-          width: 360,
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${p.kodePesanan} · Meja ${p.meja?.nomorMeja ?? '-'}', style: const TextStyle(fontWeight: FontWeight.bold)),
-            Text('Waitress: ${p.waiter?.nama ?? '-'} · Kasir: ${p.kasir?.nama ?? '-'}', style: const TextStyle(fontSize: 12)),
-            const Divider(),
-            for (final d in p.detail)
-              Row(children: [
-                Expanded(child: Text('${d.jumlah}× ${d.namaMenu}')),
-                Text(rupiah(d.subtotal)),
-              ]),
-            const Divider(),
-            _baris('Total', rupiah(p.total)),
-            _baris('Bayar', rupiah(p.bayar ?? 0)),
-            const SizedBox(height: 8),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: const Color(0xFF2E7D32).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
-              child: Column(children: [
-                const Text('KEMBALIAN'),
-                Text(rupiah(p.kembalian ?? 0),
-                    style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Color(0xFF2E7D32))),
-              ]),
-            ),
-          ]),
-        ),
-        actions: [FilledButton(onPressed: () => Navigator.pop(c), child: const Text('Selesai'))],
-      ),
-    );
-  }
-
-  Widget _baris(String a, String b) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
-        child: Row(children: [Text(a), const Spacer(), Text(b, style: const TextStyle(fontWeight: FontWeight.w600))]),
-      );
 
   @override
   Widget build(BuildContext context) {
