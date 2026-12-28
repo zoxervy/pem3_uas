@@ -9,6 +9,7 @@ import '../../widgets/dialogs.dart';
 import '../../widgets/kartu_pesanan.dart';
 import '../../widgets/qr_bayar_dialog.dart';
 import '../../widgets/state_views.dart';
+import '../../widgets/tombol_cetak_struk.dart';
 import 'pesanan_form_view.dart';
 
 /// Tugas waitress: ambil pesanan, validasi di meja, tampilkan QR bayar, antar.
@@ -97,6 +98,7 @@ class _TugasViewState extends State<TugasView> with PollingMixin {
           TextButton.icon(onPressed: () => _batal(p), icon: const Icon(Icons.cancel_outlined), label: const Text('Batal')),
         ],
       'lunas' => [
+          TombolCetakStruk(pesanan: p),
           FilledButton.icon(
               onPressed: () => _jalankan(() => c.antar(p.id), 'Pesanan ditandai sudah diantar.'),
               icon: const Icon(Icons.room_service_outlined),
@@ -109,7 +111,7 @@ class _TugasViewState extends State<TugasView> with PollingMixin {
   String? _info(Pesanan p) => switch (p.status) {
         'menunggu_konfirmasi' => p.belumDitugaskan ? 'Belum ditugaskan kasir' : 'Datangi meja dan cek pesanan',
         'menunggu_pembayaran' => 'Bayar tunai? Terima uangnya, serahkan ke kasir.',
-        'lunas' => 'Sudah dibayar, antar ke meja',
+        'lunas' => 'Sudah dibayar, cetak struk dan antar ke meja',
         _ => null,
       };
 

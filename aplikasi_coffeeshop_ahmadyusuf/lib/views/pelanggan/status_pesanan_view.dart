@@ -4,6 +4,7 @@ import '../../controllers/pelanggan_controller.dart';
 import '../../models/pesanan.dart';
 import '../../ui.dart';
 import '../../widgets/format.dart';
+import '../../widgets/struk_dialog.dart';
 import 'menu_pelanggan_view.dart';
 
 /// Status pesanan di HP pelanggan, diperbarui otomatis tiap beberapa detik.
@@ -107,6 +108,10 @@ class _StatusPesananViewState extends State<StatusPesananView> with PollingMixin
                       ]),
                     ),
                   ),
+                  if (p.sudahDibayar) ...[
+                    const SizedBox(height: 12),
+                    TombolLihatStruk(pesanan: p),
+                  ],
                   if (!p.aktif && widget.kodeMeja != null) ...[
                     const SizedBox(height: 12),
                     FilledButton.icon(

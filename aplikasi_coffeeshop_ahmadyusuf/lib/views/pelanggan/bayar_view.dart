@@ -4,6 +4,7 @@ import '../../controllers/pelanggan_controller.dart';
 import '../../ui.dart';
 import '../../widgets/format.dart';
 import '../../widgets/state_views.dart';
+import '../../widgets/struk_dialog.dart';
 
 /// Halaman yang terbuka saat pelanggan memindai QR pembayaran di tablet waitress.
 /// Mode simulasi: tidak ada uang sungguhan (nanti diganti Midtrans/QRIS).
@@ -28,7 +29,6 @@ class _BayarViewState extends State<BayarView> {
     final c = context.watch<PelangganController>();
     final t = c.tagihan;
     final tema = Theme.of(context);
-    final sudahBayar = t != null && (t.status == 'lunas' || t.status == 'disajikan');
     return Scaffold(
       appBar: AppBar(title: const Text('Pembayaran')),
       body: Center(
@@ -69,13 +69,16 @@ class _BayarViewState extends State<BayarView> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    if (sudahBayar)
-                      const Column(children: [
-                        Icon(Icons.check_circle, size: 88, color: Color(0xFF2E7D32)),
-                        SizedBox(height: 8),
-                        Text('Pembayaran berhasil',
+                    if (t.sudahDibayar)
+                      Column(children: [
+                        const Icon(Icons.check_circle, size: 88, color: Color(0xFF2E7D32)),
+                        const SizedBox(height: 8),
+                        const Text('Pembayaran berhasil',
                             textAlign: TextAlign.center, style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-                        Text('Pesanan Anda segera diantar ke meja.', textAlign: TextAlign.center),
+                        if (t.status == 'lunas')
+                          const Text('Pesanan Anda segera diantar ke meja.', textAlign: TextAlign.center),
+                        const SizedBox(height: 12),
+                        TombolLihatStruk(pesanan: t),
                       ])
                     else if (t.status == 'menunggu_pembayaran') ...[
                       ErrorBanner(c.error),

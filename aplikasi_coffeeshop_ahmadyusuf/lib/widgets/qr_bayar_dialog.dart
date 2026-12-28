@@ -7,6 +7,7 @@ import '../controllers/pesanan_controller.dart';
 import '../models/pesanan.dart';
 import '../ui.dart';
 import 'format.dart';
+import 'tombol_cetak_struk.dart';
 
 /// Alamat yang dibuka HP pelanggan saat memindai QR pembayaran.
 String urlBayar(String kodeBayar) => '${Uri.base.origin}/?bayar=$kodeBayar';
@@ -31,7 +32,7 @@ class _QrBayarDialog extends StatefulWidget {
 
 class _QrBayarDialogState extends State<_QrBayarDialog> {
   Timer? _timer;
-  String? _statusAkhir;
+  Pesanan? _pesananAkhir;
 
   @override
   void initState() {
@@ -42,10 +43,10 @@ class _QrBayarDialogState extends State<_QrBayarDialog> {
 
   Future<void> _cek() async {
     final p = await context.read<PesananController>().ambilDetail(widget.pesanan.id, segarkan: true);
-    if (!mounted || _statusAkhir != null || p == null) return;
-    if (p.status == 'lunas' || p.status == 'disajikan' || p.status == 'batal') {
+    if (!mounted || _pesananAkhir != null || p == null) return;
+    if (p.sudahDibayar || p.status == 'batal') {
       _timer?.cancel();
-      setState(() => _statusAkhir = p.status);
+      setState(() => _pesananAkhir = p);
     }
   }
 
@@ -59,19 +60,20 @@ class _QrBayarDialogState extends State<_QrBayarDialog> {
   Widget build(BuildContext context) {
     final p = widget.pesanan;
     final kode = p.kodeBayar;
+    final akhir = _pesananAkhir;
     return AlertDialog(
       title: Text('Meja ${p.meja?.nomorMeja ?? '-'} · ${rupiah(p.total)}'),
       content: SizedBox(
         width: 300,
-        child: _statusAkhir == 'batal'
+        child: akhir?.status == 'batal'
             ? const Text('Pesanan dibatalkan. QR pembayaran tidak berlaku lagi.', textAlign: TextAlign.center)
-            : _statusAkhir != null
+            : akhir != null
             ? const Column(mainAxisSize: MainAxisSize.min, children: [
                 Icon(Icons.check_circle, size: 96, color: Color(0xFF2E7D32)),
                 SizedBox(height: 8),
                 Text('Pembayaran diterima', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
                 SizedBox(height: 4),
-                Text('Pesanan siap diantar ke meja.', textAlign: TextAlign.center),
+                Text('Cetak struk untuk diberikan ke pelanggan.', textAlign: TextAlign.center),
               ])
             : Column(mainAxisSize: MainAxisSize.min, children: [
                 if (kode == null)
@@ -92,7 +94,8 @@ class _QrBayarDialogState extends State<_QrBayarDialog> {
               ]),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(_statusAkhir == null ? 'Tutup' : 'Selesai')),
+        if (akhir != null && akhir.sudahDibayar) TombolCetakStruk(pesanan: akhir),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(akhir == null ? 'Tutup' : 'Selesai')),
       ],
     );
   }

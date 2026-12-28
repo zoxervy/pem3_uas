@@ -23,10 +23,11 @@ Future<Uint8List?> tangkapStrukPng(GlobalKey boundaryKey, double pixelRatio) asy
   }
 }
 
-/// Menampilkan modal struk pembayaran lunas kasir beserta aksi simpan PNG.
+/// Menampilkan struk pembayaran yang sudah dikonfirmasi beserta aksi simpan PNG.
 Future<void> tampilkanStrukPembayaran(
   BuildContext context,
   Pesanan pesanan, {
+  bool bisaSimpan = true,
   PenyimpanGambar? penyimpan,
   PengambilGambarStruk? pengambilGambar,
 }) {
@@ -35,10 +36,26 @@ Future<void> tampilkanStrukPembayaran(
     barrierDismissible: false,
     builder: (_) => StrukPembayaranDialog(
       pesanan: pesanan,
+      bisaSimpan: bisaSimpan,
       penyimpan: penyimpan,
       pengambilGambar: pengambilGambar,
     ),
   );
+}
+
+class TombolLihatStruk extends StatelessWidget {
+  const TombolLihatStruk({super.key, required this.pesanan});
+
+  final Pesanan pesanan;
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton.icon(
+      onPressed: () => tampilkanStrukPembayaran(context, pesanan, bisaSimpan: false),
+      icon: const Icon(Icons.receipt_long_outlined),
+      label: const Text('Lihat struk'),
+    );
+  }
 }
 
 /// Konten struk murni tanpa tombol modal — dipakai di layar dan saat diekspor ke PNG.
@@ -138,6 +155,7 @@ class StrukPembayaranCard extends StatelessWidget {
                   ),
                 ),
               const Divider(height: 20, color: _warnaGaris),
+              _baris('Metode', p.labelMetodeBayar),
               _baris('Total', rupiah(p.total)),
               _baris('Bayar', rupiah(p.bayar ?? 0)),
               const SizedBox(height: 10),
@@ -177,16 +195,18 @@ class StrukPembayaranCard extends StatelessWidget {
       );
 }
 
-/// Dialog struk setelah pembayaran tunai berhasil di kasir.
+/// Dialog struk untuk pelanggan dan kasir.
 class StrukPembayaranDialog extends StatefulWidget {
   const StrukPembayaranDialog({
     super.key,
     required this.pesanan,
+    this.bisaSimpan = true,
     this.penyimpan,
     this.pengambilGambar,
   });
 
   final Pesanan pesanan;
+  final bool bisaSimpan;
   final PenyimpanGambar? penyimpan;
   final PengambilGambarStruk? pengambilGambar;
 
@@ -270,17 +290,18 @@ class _StrukPembayaranDialogState extends State<StrukPembayaranDialog> {
         ),
       ),
       actions: [
-        OutlinedButton.icon(
-          onPressed: _sedangSimpan ? null : _simpanStruk,
-          icon: _sedangSimpan
-              ? const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.download_outlined, size: 18),
-          label: Text(_sedangSimpan ? 'Menyimpan...' : 'Simpan struk'),
-        ),
+        if (widget.bisaSimpan)
+          OutlinedButton.icon(
+            onPressed: _sedangSimpan ? null : _simpanStruk,
+            icon: _sedangSimpan
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.download_outlined, size: 18),
+            label: Text(_sedangSimpan ? 'Menyimpan...' : 'Simpan struk'),
+          ),
         FilledButton(
           onPressed: () => Navigator.pop(context),
           child: const Text('Selesai'),

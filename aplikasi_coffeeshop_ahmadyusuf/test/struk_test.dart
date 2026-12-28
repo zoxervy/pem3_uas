@@ -3,14 +3,18 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:aplikasi_coffeeshop_ahmadyusuf/controllers/pembayaran_controller.dart';
+import 'package:aplikasi_coffeeshop_ahmadyusuf/controllers/pelanggan_controller.dart';
 import 'package:aplikasi_coffeeshop_ahmadyusuf/controllers/pesanan_controller.dart';
 import 'package:aplikasi_coffeeshop_ahmadyusuf/models/detail_pesanan.dart';
 import 'package:aplikasi_coffeeshop_ahmadyusuf/models/meja.dart';
 import 'package:aplikasi_coffeeshop_ahmadyusuf/models/pesanan.dart';
 import 'package:aplikasi_coffeeshop_ahmadyusuf/models/user.dart';
 import 'package:aplikasi_coffeeshop_ahmadyusuf/services/api_service.dart';
+import 'package:aplikasi_coffeeshop_ahmadyusuf/services/cetak_struk.dart';
 import 'package:aplikasi_coffeeshop_ahmadyusuf/services/simpan_gambar.dart';
 import 'package:aplikasi_coffeeshop_ahmadyusuf/views/kasir/pembayaran_view.dart';
+import 'package:aplikasi_coffeeshop_ahmadyusuf/views/pelanggan/bayar_view.dart';
+import 'package:aplikasi_coffeeshop_ahmadyusuf/views/pelanggan/status_pesanan_view.dart';
 import 'package:aplikasi_coffeeshop_ahmadyusuf/widgets/struk_dialog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -61,6 +65,56 @@ http.Response _json(Object body, [int status = 200]) =>
     http.Response(jsonEncode(body), status, headers: {'content-type': 'application/json'});
 
 void main() {
+  for (final (metode, halaman) in <(String, Widget)>[
+    ('tunai', const StatusPesananView(token: 'token-uji')),
+    ('qris', const BayarView(kodeBayar: 'kode-uji')),
+  ]) {
+    testWidgets('pelanggan melihat struk $metode hanya setelah lunas, tanpa unduhan PNG', (tester) async {
+      var lunas = false;
+      final pelanggan = PelangganController(ApiService(
+        baseUrl: 'http://test/api',
+        client: MockClient((req) async {
+          if (req.method == 'POST') lunas = true;
+          return _json({
+            'id': 12,
+            'status': lunas ? 'lunas' : 'menunggu_pembayaran',
+            'metode_bayar': lunas ? metode : null,
+            'total': 65000,
+            'bayar': lunas ? 65000 : null,
+          });
+        }),
+      ));
+      await tester.pumpWidget(ChangeNotifierProvider.value(
+        value: pelanggan,
+        child: MaterialApp(home: halaman),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('Lihat struk'), findsNothing);
+      if (metode == 'tunai') {
+        lunas = true;
+        await tester.pump(const Duration(seconds: 4));
+      } else {
+        await tester.tap(find.text('Bayar Rp 65.000'));
+      }
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lihat struk'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pembayaran Lunas'), findsOneWidget);
+      expect(find.text('Simpan struk'), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+      pelanggan.dispose();
+    });
+  }
+
+  test('dokumen cetak memuat metode, total, dan rincian, serta meng-escape teks', () {
+    final dokumen = htmlStruk(_contohPesananLunas());
+    expect(dokumen, contains('Tunai'));
+    expect(dokumen, contains('Rp 65.000'));
+    expect(dokumen, contains('Less sugar'));
+    expect(dokumen, contains('Rp 35.000'));
+    expect(htmlStruk(const Pesanan(id: 1, kodePesanan: '<test>')), contains('&lt;test&gt;'));
+  });
+
   group('namaFileStruk & simpanGambarPng', () {
     test('namaFileStruk membersihkan karakter tidak aman dan punya fallback', () {
       expect(namaFileStruk('ORD-20261228-007'), 'struk-ORD-20261228-007.png');

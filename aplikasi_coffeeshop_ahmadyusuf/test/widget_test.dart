@@ -43,8 +43,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Pesanan dibatalkan'), findsOneWidget);
     expect(find.text('Menunggu pembayaran...'), findsNothing);
+    expect(find.text('Verifikasi & cetak struk'), findsNothing);
     await tester.pump(const Duration(seconds: 6));
     expect(calls, 1);
+  });
+
+  testWidgets('dialog QR waitress menawarkan cetak setelah server mengonfirmasi pembayaran', (tester) async {
+    final api = ApiService(
+      baseUrl: 'http://test/api',
+      client: MockClient((req) async => _json({'id': 7, 'status': 'lunas', 'metode_bayar': 'qris'})),
+    );
+    await tester.pumpWidget(ChangeNotifierProvider(
+      create: (_) => PesananController(api),
+      child: MaterialApp(home: Builder(builder: (context) => TextButton(
+        onPressed: () => tampilkanQrBayar(context, const Pesanan(id: 7, status: 'menunggu_pembayaran')),
+        child: const Text('Buka'),
+      ))),
+    ));
+    await tester.tap(find.text('Buka'));
+    await tester.pump();
+    expect(find.text('Verifikasi & cetak struk'), findsNothing);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(find.text('Verifikasi & cetak struk'), findsOneWidget);
   });
 
   setUp(() => SharedPreferences.setMockInitialValues({}));

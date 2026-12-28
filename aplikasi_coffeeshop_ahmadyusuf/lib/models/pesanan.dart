@@ -103,6 +103,14 @@ class Pesanan {
 
   bool get belumDitugaskan => waiterId == null && status == 'menunggu_konfirmasi';
 
+  bool get sudahDibayar => status == 'lunas' || status == 'disajikan';
+
+  String get labelMetodeBayar => switch (metodeBayar) {
+        'tunai' => 'Tunai',
+        'qris' => 'QRIS',
+        _ => '-',
+      };
+
   /// Masih berjalan (belum diantar / belum batal).
   bool get aktif => const ['menunggu_konfirmasi', 'menunggu_pembayaran', 'lunas'].contains(status);
 
