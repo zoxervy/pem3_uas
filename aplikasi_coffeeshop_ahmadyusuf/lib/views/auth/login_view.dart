@@ -14,19 +14,37 @@ class LoginView extends StatefulWidget {
 }
 
 class _LoginViewState extends State<LoginView> {
+  static const _akunDemo = {
+    'Admin': 'admin',
+    'Kasir': 'sari',
+    'Waitress Rina': 'rina',
+    'Waitress Budi': 'budi',
+  };
+
   final _username = TextEditingController();
   final _password = TextEditingController();
+  final _fokusPassword = FocusNode();
   bool _lihat = false;
 
   @override
   void dispose() {
     _username.dispose();
     _password.dispose();
+    _fokusPassword.dispose();
     super.dispose();
   }
 
   Future<void> _masuk() async {
     await context.read<AuthController>().login(_username.text, _password.text);
+  }
+
+  void _pilihAkun(String username) {
+    if (_username.text != username) {
+      _username.text = username;
+      _password.clear();
+      if (_lihat) setState(() => _lihat = false);
+    }
+    _fokusPassword.requestFocus();
   }
 
   @override
@@ -64,6 +82,7 @@ class _LoginViewState extends State<LoginView> {
                     const SizedBox(height: 12),
                     TextField(
                       controller: _password,
+                      focusNode: _fokusPassword,
                       enabled: !auth.loading,
                       obscureText: !_lihat,
                       autofillHints: const [AutofillHints.password],
@@ -91,6 +110,20 @@ class _LoginViewState extends State<LoginView> {
                                 child: CircularProgressIndicator(strokeWidth: 2))
                             : const Text('Masuk'),
                       ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text('Pilih akun demo', style: tema.textTheme.labelLarge),
+                    const SizedBox(height: 4),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 8,
+                      children: [
+                        for (final akun in _akunDemo.entries)
+                          ActionChip(
+                            label: Text(akun.key),
+                            onPressed: auth.loading ? null : () => _pilihAkun(akun.value),
+                          ),
+                      ],
                     ),
                   ]),
                 ),

@@ -70,12 +70,13 @@ void main() {
     expect(find.text('Username atau password salah.'), findsOneWidget);
   });
 
-  testWidgets('login kasir -> masuk dashboard kasir', (tester) async {
+  testWidgets('pilih akun demo kasir -> masuk dashboard kasir', (tester) async {
     final api = ApiService(
       baseUrl: 'http://test/api',
       client: MockClient((req) async {
         final p = req.url.path;
         if (p.endsWith('/login')) {
+          expect(jsonDecode(req.body), {'username': 'sari', 'password': 'kasir123'});
           return _json({
             'token': 't',
             'user': {'id': 4, 'nama': 'Sari', 'username': 'sari', 'role': 'kasir', 'aktif': true},
@@ -90,8 +91,17 @@ void main() {
     await tester.pumpWidget(AplikasiCoffeeShop(api: api));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextField).first, 'sari');
-    await tester.enterText(find.byType(TextField).last, 'kasir123');
+    final username = find.byType(TextField).first;
+    final password = find.byType(TextField).last;
+    await tester.tap(find.widgetWithText(ActionChip, 'Admin'));
+    await tester.enterText(password, 'password akun sebelumnya');
+    await tester.tap(find.widgetWithText(ActionChip, 'Kasir'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(username).controller!.text, 'sari');
+    expect(tester.widget<TextField>(password).controller!.text, isEmpty);
+    expect(tester.widget<TextField>(password).focusNode!.hasFocus, isTrue);
+
+    await tester.enterText(password, 'kasir123');
     await tester.tap(find.text('Masuk'));
     await tester.pumpAndSettle();
 
