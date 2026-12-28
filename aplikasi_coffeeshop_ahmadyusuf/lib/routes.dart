@@ -51,7 +51,7 @@ class AppRoutes {
     tugas: {'waitress'},
     pesananForm: {'waitress'},
     pesananMasuk: {'kasir'},
-    pembayaran: {'kasir'},
+    pembayaran: {'kasir', 'waitress'},
     riwayat: {'admin', 'kasir'},
   };
 

@@ -1,19 +1,35 @@
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../controllers/auth_controller.dart';
 import '../../controllers/pembayaran_controller.dart';
 import '../../controllers/pesanan_controller.dart';
 import '../../models/pesanan.dart';
+import '../../services/cetak_struk.dart';
 import '../../ui.dart';
+import '../../widgets/dialogs.dart';
 import '../../widgets/format.dart';
 import '../../widgets/state_views.dart';
 import '../../widgets/struk_dialog.dart';
+import '../../widgets/tombol_cetak_struk.dart';
 
-/// Halaman 13: rincian pesanan, input uang bayar, kembalian, konfirmasi.
+/// Halaman pembayaran tunai (dipakai kasir dan waitress bertugas):
+/// rincian pesanan, input uang bayar, kembalian, konfirmasi.
 class PembayaranView extends StatefulWidget {
-  const PembayaranView({super.key, required this.pesanan});
+  const PembayaranView({
+    super.key,
+    required this.pesanan,
+    this.untukWaitress,
+    this.pencetakStruk,
+  });
 
   final Pesanan pesanan;
+
+  /// Override peran untuk pengujian; bila null dibaca dari [AuthController].
+  final bool? untukWaitress;
+
+  /// Override fungsi cetak struk untuk pengujian; default [cetakStruk].
+  final Future<bool> Function(Pesanan)? pencetakStruk;
 
   @override
   State<PembayaranView> createState() => _PembayaranViewState();
@@ -21,8 +37,18 @@ class PembayaranView extends StatefulWidget {
 
 class _PembayaranViewState extends State<PembayaranView> {
   final _bayar = TextEditingController();
+  bool _sedangProses = false;
 
   int get _nilaiBayar => int.tryParse(_bayar.text) ?? 0;
+
+  bool _apakahWaitress(BuildContext context) {
+    if (widget.untukWaitress != null) return widget.untukWaitress!;
+    try {
+      return context.read<AuthController>().user?.isWaitress() ?? false;
+    } on ProviderNotFoundException {
+      return false;
+    }
+  }
 
   @override
   void initState() {
@@ -42,10 +68,44 @@ class _PembayaranViewState extends State<PembayaranView> {
   void _isi(int nilai) => setState(() => _bayar.text = '$nilai');
 
   Future<void> _konfirmasi(Pesanan p) async {
-    final c = context.read<PembayaranController>();
-    final hasil = await c.konfirmasi(p, _nilaiBayar);
+    if (_sedangProses) return;
+    setState(() => _sedangProses = true);
+    final pay = context.read<PembayaranController>();
+    final pesananCtrl = context.read<PesananController>();
+    final waitress = _apakahWaitress(context);
+
+    final hasil = await pay.konfirmasi(p, _nilaiBayar);
     if (!mounted) return;
-    if (hasil == null) return; // pesan error tampil di banner
+    if (hasil == null) {
+      setState(() => _sedangProses = false);
+      return; // pesan error tampil di banner
+    }
+
+    pesananCtrl.detailCache[hasil.id] = hasil;
+    if (waitress) {
+      final cetak = widget.pencetakStruk ?? cetakStruk;
+      final terbuka = await cetak(hasil);
+      if (!mounted) return;
+      final kembalian = hasil.kembalian ?? 0;
+      if (terbuka) {
+        snack(
+          context,
+          kembalian > 0
+              ? 'Pembayaran tunai diterima · Kembalian ${rupiah(kembalian)}.'
+              : 'Pembayaran tunai diterima.',
+        );
+      } else {
+        snack(
+          context,
+          'Pembayaran tunai diterima, tapi dialog cetak tidak bisa dibuka. Cetak ulang dari Tugas Saya.',
+          error: true,
+        );
+      }
+      Navigator.pop(context, true);
+      return;
+    }
+
+    setState(() => _sedangProses = false);
     await tampilkanStrukPembayaran(context, hasil);
     if (mounted) Navigator.pop(context, true);
   }
@@ -55,6 +115,9 @@ class _PembayaranViewState extends State<PembayaranView> {
     final pay = context.watch<PembayaranController>();
     // pakai detail terbaru (dengan item) kalau sudah dimuat
     final p = context.watch<PesananController>().detailCache[widget.pesanan.id] ?? widget.pesanan;
+    final waitress = _apakahWaitress(context);
+    final bisaBayar = p.status == 'menunggu_pembayaran';
+    final sibuk = pay.loading || _sedangProses;
     final kembalian = _nilaiBayar - p.total;
     final cukup = _nilaiBayar >= p.total && p.total > 0;
     final cepat = <int>{p.total, 50000, 100000, 150000, 200000}.where((n) => n >= p.total).toList()..sort();
@@ -102,9 +165,33 @@ class _PembayaranViewState extends State<PembayaranView> {
               ),
             ),
             const SizedBox(height: 16),
+            if (!bisaBayar) ...[
+              Card(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(
+                      p.sudahDibayar
+                          ? 'Pesanan ini sudah lunas (${p.labelMetodeBayar}).'
+                          : (p.status == 'batal'
+                              ? 'Pesanan ini sudah dibatalkan.'
+                              : 'Pesanan ini tidak sedang menunggu pembayaran.'),
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    if (waitress && p.sudahDibayar) ...[
+                      const SizedBox(height: 10),
+                      TombolCetakStruk(pesanan: p),
+                    ],
+                  ]),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             ErrorBanner(pay.error),
             TextField(
               controller: _bayar,
+              enabled: bisaBayar && !sibuk,
               autofocus: true,
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
@@ -115,7 +202,10 @@ class _PembayaranViewState extends State<PembayaranView> {
             const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (final n in cepat)
-                ActionChip(label: Text(n == p.total ? 'Uang pas' : rupiah(n)), onPressed: () => _isi(n)),
+                ActionChip(
+                  label: Text(n == p.total ? 'Uang pas' : rupiah(n)),
+                  onPressed: (bisaBayar && !sibuk) ? () => _isi(n) : null,
+                ),
             ]),
             const SizedBox(height: 16),
             Container(
@@ -136,13 +226,22 @@ class _PembayaranViewState extends State<PembayaranView> {
             ),
             const SizedBox(height: 16),
             FilledButton.icon(
-              onPressed: (pay.loading || !cukup) ? null : () => _konfirmasi(p),
-              icon: pay.loading
+              onPressed: (sibuk || !cukup || !bisaBayar) ? null : () => _konfirmasi(p),
+              icon: sibuk
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(Icons.check_circle_outline),
               label: const Text('Konfirmasi Pembayaran'),
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
             ),
+            if (waitress && bisaBayar)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  'Setelah dikonfirmasi, dialog cetak struk akan langsung dibuka.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor),
+                ),
+              ),
           ]),
         ),
       ),

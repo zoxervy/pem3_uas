@@ -45,7 +45,7 @@ function buatApp(): App
     $app->rute('GET', '/pesanan/{id}', 'pesananShow', $semua);
     $app->rute('GET', '/waitress', 'daftarWaitress', ['kasir']);
     $app->rute('POST', '/pesanan/{id}/tugaskan', 'pesananTugaskan', ['kasir']);
-    $app->rute('POST', '/pesanan/{id}/bayar', 'bayarTunai', ['kasir']);
+    $app->rute('POST', '/pesanan/{id}/bayar', 'bayarTunai', ['kasir', 'waitress']);
     $app->rute('POST', '/pesanan/{id}/ambil', 'pesananAmbil', ['waitress']);
     $app->rute('PUT', '/pesanan/{id}/items', 'pesananUbahItems', ['waitress']);
     $app->rute('POST', '/pesanan/{id}/konfirmasi', 'pesananKonfirmasi', ['waitress']);

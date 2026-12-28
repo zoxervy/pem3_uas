@@ -15,6 +15,13 @@ String htmlStruk(Pesanan p) {
   const html = HtmlEscape();
   final kode = html.convert(p.kodePesanan);
   final meja = html.convert(p.meja?.nomorMeja ?? '-');
+  final waiter = p.waiter?.nama;
+  final kasir = p.kasir?.nama;
+  final petugas = kasir != null
+      ? 'Waitress: ${html.convert(waiter ?? '-')} · Kasir: ${html.convert(kasir)}'
+      : (p.tunaiOlehWaitress && waiter != null
+          ? 'Waitress: ${html.convert(waiter)} · Diterima waitress'
+          : (waiter != null ? 'Waitress: ${html.convert(waiter)}' : null));
   final baris = p.detail.map((item) {
     final nama = html.convert(item.namaMenu);
     final catatan = item.catatan;
@@ -45,6 +52,7 @@ ${catatan != null && catatan.isNotEmpty ? '<small>${html.convert(catatan)}</smal
 <p><strong>Pembayaran Lunas</strong></p>
 <p>$kode · Meja $meja</p>
 <p>${tanggalJam(p.waktuBayar ?? p.tanggal)} · ${p.labelMetodeBayar}</p>
+${petugas != null ? '<p>$petugas</p>' : ''}
 <table>
 <tbody>$baris</tbody>
 <tfoot>

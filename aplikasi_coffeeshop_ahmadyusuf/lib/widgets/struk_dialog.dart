@@ -120,7 +120,11 @@ class StrukPembayaranCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 2),
                 child: Text(
-                  'Waitress: ${p.waiter?.nama ?? '-'} · Kasir: ${p.kasir?.nama ?? '-'}',
+                  p.kasir != null
+                      ? 'Waitress: ${p.waiter?.nama ?? '-'} · Kasir: ${p.kasir!.nama}'
+                      : (p.tunaiOlehWaitress
+                          ? 'Waitress: ${p.waiter?.nama ?? '-'} · Diterima waitress'
+                          : 'Waitress: ${p.waiter?.nama ?? '-'} · Kasir: -'),
                   style: const TextStyle(fontSize: 12, color: _warnaSekunder),
                 ),
               ),

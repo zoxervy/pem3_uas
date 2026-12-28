@@ -183,8 +183,9 @@ uji('alur lengkap: QR -> tugaskan -> validasi -> bayar -> antar', function () {
 
 uji('waitress ambil sendiri, kasir terima tunai', function () {
     [$kopi, , , $kode] = siapkan();
-    $rina = userBaru('waitress');
-    $kasir = userBaru('kasir');
+    $rina = userBaru('waitress', 'Rina KasirTest');
+    $kasir = userBaru('kasir', 'Sari KasirTest');
+    $dashAwal = status(api('GET', '/dashboard', [], $kasir['token']), 200, 'dashboard kasir awal');
     $id = pelangganPesan($kode, [['menu_id' => $kopi, 'jumlah' => 2]])['id'];
     harus(in_array($id, array_column(status(api('GET', '/pesanan', [], $rina['token']), 200, 'daftar'), 'id'), true), 'pesanan baru terlihat');
     status(api('POST', "/pesanan/$id/ambil", [], $rina['token']), 200, 'ambil');
@@ -192,6 +193,82 @@ uji('waitress ambil sendiri, kasir terima tunai', function () {
     status(api('POST', "/pesanan/$id/bayar", ['bayar' => 40000], $kasir['token']), 422, 'uang kurang');
     $b = status(api('POST', "/pesanan/$id/bayar", ['bayar' => 60000], $kasir['token']), 200, 'bayar tunai');
     harus($b['kembalian'] === 10000 && $b['metode_bayar'] === 'tunai' && $b['kasir_id'] === $kasir['id'], 'kembalian & kasir tercatat');
+    $dashAkhir = status(api('GET', '/dashboard', [], $kasir['token']), 200, 'dashboard kasir akhir');
+    harus($dashAkhir['tunai_shift'] - $dashAwal['tunai_shift'] === 50000, 'tunai_shift kasir bertambah 50.000');
+    $log = Db::satu("SELECT user_id, keterangan FROM log_aktivitas WHERE pesanan_id = ? AND aksi = 'konfirmasi_bayar'", [$id]);
+    harus($log !== null && (int) $log['user_id'] === $kasir['id'] && str_starts_with($log['keterangan'], 'Kasir Sari KasirTest '), 'log konfirmasi bayar kasir akurat');
+});
+
+uji('waitress terima tunai: otorisasi, status, kurang bayar, atribusi, laporan & log', function () {
+    [$kopi, , $mejaId, $kode] = siapkan();
+    $rina = userBaru('waitress', 'Rina Tunai');
+    $budi = userBaru('waitress', 'Budi Tunai');
+    $kasir = userBaru('kasir', 'Sari Tunai');
+    $admin = userBaru('admin', 'Admin Tunai');
+
+    $lapAwal = status(api('GET', '/laporan/penjualan', [], $admin['token']), 200, 'laporan awal');
+    $dashAdminAwal = status(api('GET', '/dashboard', [], $admin['token']), 200, 'dashboard admin awal');
+    $dashKasirAwal = status(api('GET', '/dashboard', [], $kasir['token']), 200, 'dashboard kasir awal');
+
+    // Pesanan baru belum ditugaskan: waitress & admin tidak boleh bayar
+    $id = pelangganPesan($kode, [['menu_id' => $kopi, 'jumlah' => 2]])['id'];
+    status(api('POST', "/pesanan/$id/bayar", ['bayar' => 50000], $rina['token']), 403, 'waitress bayar pesanan belum ditugaskan');
+    status(api('POST', "/pesanan/$id/bayar", ['bayar' => 50000], $admin['token']), 403, 'admin bayar tunai ditolak');
+
+    // Setelah diambil Rina tapi belum divalidasi: Rina ditolak 422, Budi ditolak 403
+    status(api('POST', "/pesanan/$id/ambil", [], $rina['token']), 200, 'Rina ambil');
+    status(api('POST', "/pesanan/$id/bayar", ['bayar' => 50000], $rina['token']), 422, 'bayar sebelum validasi ditolak');
+    status(api('POST', "/pesanan/$id/bayar", ['bayar' => 50000], $budi['token']), 403, 'Budi bayar tugas Rina sebelum validasi');
+
+    // Setelah divalidasi (menunggu_pembayaran): Budi & admin tetap 403; kurang bayar 422
+    $k = status(api('POST', "/pesanan/$id/konfirmasi", [], $rina['token']), 200, 'Rina validasi');
+    status(api('POST', "/pesanan/$id/bayar", ['bayar' => 50000], $budi['token']), 403, 'Budi bayar tugas Rina menunggu_pembayaran');
+    status(api('POST', "/pesanan/$id/bayar", ['bayar' => 50000], $admin['token']), 403, 'admin bayar menunggu_pembayaran ditolak');
+    status(api('POST', "/pesanan/$id/bayar", ['bayar' => 45000], $rina['token']), 422, 'waitress uang kurang ditolak');
+    harus(Db::nilai('SELECT status FROM pesanan WHERE id = ?', [$id]) === 'menunggu_pembayaran', 'status tetap menunggu_pembayaran setelah uang kurang');
+
+    // Rina konfirmasi tunai: lunas, kasir_id tetap null, atribusi & kembalian benar
+    $b = status(api('POST', "/pesanan/$id/bayar", ['bayar' => 70000], $rina['token']), 200, 'Rina terima tunai');
+    harus($b['status'] === 'lunas' && $b['metode_bayar'] === 'tunai', 'status lunas tunai');
+    harus($b['bayar'] === 70000 && $b['kembalian'] === 20000 && $b['waktu_bayar'] !== null, 'nominal & kembalian benar');
+    harus($b['kasir_id'] === null && $b['kasir'] === null, 'kasir_id tidak diisi id waitress');
+    harus($b['waiter_id'] === $rina['id'] && !array_key_exists('kode_bayar', $b), 'waiter tetap tercatat tanpa kode_bayar');
+
+    // Pembayaran ganda ditolak (waitress ulang, kasir, maupun QRIS)
+    status(api('POST', "/pesanan/$id/bayar", ['bayar' => 70000], $rina['token']), 422, 'waitress bayar dua kali ditolak');
+    status(api('POST', "/pesanan/$id/bayar", ['bayar' => 70000], $kasir['token']), 422, 'kasir bayar pesanan yang sudah dibayar waitress');
+    status(api('POST', "/publik/bayar/{$k['kode_bayar']}"), 422, 'QRIS setelah tunai waitress ditolak');
+
+    // Audit log akurat (bukan dilabeli Kasir) dan hanya satu baris konfirmasi_bayar
+    $logs = Db::semua("SELECT user_id, keterangan FROM log_aktivitas WHERE pesanan_id = ? AND aksi = 'konfirmasi_bayar'", [$id]);
+    harus(count($logs) === 1, 'hanya ada satu log konfirmasi_bayar');
+    harus((int) $logs[0]['user_id'] === $rina['id'] && str_starts_with($logs[0]['keterangan'], 'Waitress Rina Tunai '), 'log mencatat Waitress, bukan Kasir');
+
+    // Agregat admin & dashboard kasir: total pendapatan naik, tunai_shift kasir TIDAK naik
+    $lapAkhir = status(api('GET', '/laporan/penjualan', [], $admin['token']), 200, 'laporan akhir');
+    harus($lapAkhir['total_pendapatan'] - $lapAwal['total_pendapatan'] === 50000, 'laporan pendapatan admin bertambah 50.000');
+    harus($lapAkhir['jumlah_transaksi'] - $lapAwal['jumlah_transaksi'] === 1, 'jumlah transaksi admin bertambah 1');
+    $dashAdminAkhir = status(api('GET', '/dashboard', [], $admin['token']), 200, 'dashboard admin akhir');
+    harus($dashAdminAkhir['pendapatan_hari_ini'] - $dashAdminAwal['pendapatan_hari_ini'] === 50000, 'pendapatan admin naik 50.000');
+    $dashKasirAkhir = status(api('GET', '/dashboard', [], $kasir['token']), 200, 'dashboard kasir akhir');
+    harus($dashKasirAkhir['pendapatan_hari_ini'] - $dashKasirAwal['pendapatan_hari_ini'] === 50000, 'pendapatan harian kasir naik 50.000');
+    harus($dashKasirAkhir['tunai_shift'] === $dashKasirAwal['tunai_shift'], 'tunai_shift kasir tidak ikut bertambah untuk tunai waitress');
+
+    // Masuk riwayat dengan metode tunai & kasir null
+    $riwayat = array_column(status(api('GET', '/riwayat', [], $kasir['token']), 200, 'riwayat'), null, 'id');
+    harus(isset($riwayat[$id]) && $riwayat[$id]['metode_bayar'] === 'tunai' && $riwayat[$id]['kasir_id'] === null, 'riwayat mencatat tunai tanpa kasir_id');
+
+    // Pesanan yang sudah ada sebelumnya (menunggu_pembayaran langsung dari DB) juga bisa dibayar tunai oleh waitress pemilik
+    $lamaId = Db::sisip('pesanan', [
+        'kode_pesanan' => 'ORD-LAMA-' . acak(6), 'meja_id' => $mejaId, 'waiter_id' => $rina['id'],
+        'tanggal' => sekarang(), 'waktu_konfirmasi' => sekarang(), 'status' => 'menunggu_pembayaran', 'total' => 25000,
+    ]);
+    $bLama = status(api('POST', "/pesanan/$lamaId/bayar", ['bayar' => 25000], $rina['token']), 200, 'bayar pesanan menunggu_pembayaran lama');
+    harus($bLama['status'] === 'lunas' && $bLama['kembalian'] === 0 && $bLama['kasir_id'] === null, 'pesanan lama lunas dengan uang pas');
+
+    // Antar tetap bekerja normal
+    $antar = status(api('POST', "/pesanan/$id/antar", [], $rina['token']), 200, 'Rina antar pesanan tunai');
+    harus($antar['status'] === 'disajikan', 'status disajikan setelah diantar');
 });
 
 uji('batal sebelum bayar mengosongkan meja', function () {

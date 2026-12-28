@@ -47,7 +47,7 @@ class _TugasViewState extends State<TugasView> with PollingMixin {
   Future<void> _validasi(Pesanan p) async {
     final ya = await konfirmasi(context,
         judul: 'Validasi pesanan meja ${p.meja?.nomorMeja ?? ''}',
-        isi: 'Pesanan sudah dicek dan sesuai dengan pelanggan? QR pembayaran akan ditampilkan.',
+        isi: 'Pesanan sudah dicek dan sesuai dengan pelanggan? Setelah validasi, Anda bisa menampilkan QR atau menerima pembayaran tunai.',
         tombol: 'Sesuai');
     if (!ya || !mounted) return;
     final c = context.read<PesananController>();
@@ -57,7 +57,21 @@ class _TugasViewState extends State<TugasView> with PollingMixin {
       snack(context, c.error ?? 'Gagal memvalidasi.', error: true);
       return;
     }
-    await tampilkanQrBayar(context, hasil);
+    await _bukaQrBayar(hasil);
+  }
+
+  Future<void> _bukaQrBayar(Pesanan p) async {
+    final aksi = await tampilkanQrBayar(context, p);
+    if (!mounted) return;
+    if (aksi == HasilQrBayar.terimaTunai) {
+      await _terimaTunai(p);
+      return;
+    }
+    _muat();
+  }
+
+  Future<void> _terimaTunai(Pesanan p) async {
+    await Navigator.pushNamed(context, AppRoutes.pembayaran, arguments: p);
     if (mounted) _muat();
   }
 
@@ -86,15 +100,19 @@ class _TugasViewState extends State<TugasView> with PollingMixin {
     return switch (p.status) {
       'menunggu_konfirmasi' => [
           FilledButton.icon(
-              onPressed: () => _validasi(p), icon: const Icon(Icons.fact_check_outlined), label: const Text('Sesuai, tampilkan QR bayar')),
+              onPressed: () => _validasi(p), icon: const Icon(Icons.fact_check_outlined), label: const Text('Sesuai, lanjut bayar')),
           OutlinedButton.icon(onPressed: () => _ubahItem(p), icon: const Icon(Icons.edit_outlined), label: const Text('Ubah item')),
           TextButton.icon(onPressed: () => _batal(p), icon: const Icon(Icons.cancel_outlined), label: const Text('Batal')),
         ],
       'menunggu_pembayaran' => [
           FilledButton.icon(
-              onPressed: () => tampilkanQrBayar(context, p).then((_) => _muat()),
+              onPressed: () => _bukaQrBayar(p),
               icon: const Icon(Icons.qr_code_2),
               label: const Text('Tampilkan QR bayar')),
+          OutlinedButton.icon(
+              onPressed: () => _terimaTunai(p),
+              icon: const Icon(Icons.payments_outlined),
+              label: const Text('Terima tunai')),
           TextButton.icon(onPressed: () => _batal(p), icon: const Icon(Icons.cancel_outlined), label: const Text('Batal')),
         ],
       'lunas' => [
@@ -110,7 +128,7 @@ class _TugasViewState extends State<TugasView> with PollingMixin {
 
   String? _info(Pesanan p) => switch (p.status) {
         'menunggu_konfirmasi' => p.belumDitugaskan ? 'Belum ditugaskan kasir' : 'Datangi meja dan cek pesanan',
-        'menunggu_pembayaran' => 'Bayar tunai? Terima uangnya, serahkan ke kasir.',
+        'menunggu_pembayaran' => 'Tampilkan QR bayar atau terima pembayaran tunai.',
         'lunas' => 'Sudah dibayar, cetak struk dan antar ke meja',
         _ => null,
       };

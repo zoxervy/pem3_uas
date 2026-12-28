@@ -35,7 +35,7 @@ class _StatusPesananViewState extends State<StatusPesananView> with PollingMixin
 
   static const _langkah = [
     ('menunggu_konfirmasi', 'Pesanan terkirim', 'Waitress akan datang memeriksa pesanan Anda.'),
-    ('menunggu_pembayaran', 'Divalidasi waitress', 'Pindai QR pembayaran yang ditunjukkan waitress.'),
+    ('menunggu_pembayaran', 'Divalidasi waitress', 'Pindai QR pembayaran atau bayar tunai ke waitress.'),
     ('lunas', 'Pembayaran diterima', 'Pesanan sedang disiapkan.'),
     ('disajikan', 'Pesanan diantar', 'Selamat menikmati!'),
   ];

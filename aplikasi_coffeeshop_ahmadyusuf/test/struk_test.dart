@@ -9,12 +9,15 @@ import 'package:aplikasi_coffeeshop_ahmadyusuf/models/detail_pesanan.dart';
 import 'package:aplikasi_coffeeshop_ahmadyusuf/models/meja.dart';
 import 'package:aplikasi_coffeeshop_ahmadyusuf/models/pesanan.dart';
 import 'package:aplikasi_coffeeshop_ahmadyusuf/models/user.dart';
+import 'package:aplikasi_coffeeshop_ahmadyusuf/routes.dart';
 import 'package:aplikasi_coffeeshop_ahmadyusuf/services/api_service.dart';
 import 'package:aplikasi_coffeeshop_ahmadyusuf/services/cetak_struk.dart';
 import 'package:aplikasi_coffeeshop_ahmadyusuf/services/simpan_gambar.dart';
 import 'package:aplikasi_coffeeshop_ahmadyusuf/views/kasir/pembayaran_view.dart';
 import 'package:aplikasi_coffeeshop_ahmadyusuf/views/pelanggan/bayar_view.dart';
 import 'package:aplikasi_coffeeshop_ahmadyusuf/views/pelanggan/status_pesanan_view.dart';
+import 'package:aplikasi_coffeeshop_ahmadyusuf/views/waitress/tugas_view.dart';
+import 'package:aplikasi_coffeeshop_ahmadyusuf/widgets/qr_bayar_dialog.dart';
 import 'package:aplikasi_coffeeshop_ahmadyusuf/widgets/struk_dialog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -106,13 +109,29 @@ void main() {
     });
   }
 
-  test('dokumen cetak memuat metode, total, dan rincian, serta meng-escape teks', () {
+  test('dokumen cetak memuat metode, total, atribusi, dan rincian, serta meng-escape teks', () {
     final dokumen = htmlStruk(_contohPesananLunas());
     expect(dokumen, contains('Tunai'));
     expect(dokumen, contains('Rp 65.000'));
     expect(dokumen, contains('Less sugar'));
     expect(dokumen, contains('Rp 35.000'));
+    expect(dokumen, contains('Waitress: Rina · Kasir: Sari'));
     expect(htmlStruk(const Pesanan(id: 1, kodePesanan: '<test>')), contains('&lt;test&gt;'));
+
+    final tunaiWaitress = Pesanan(
+      id: 13,
+      kodePesanan: 'ORD-20261228-008',
+      status: 'lunas',
+      metodeBayar: 'tunai',
+      total: 50000,
+      bayar: 100000,
+      kembalian: 50000,
+      waiter: const User(id: 2, nama: 'Rina', username: 'rina', role: 'waitress'),
+    );
+    expect(tunaiWaitress.tunaiOlehWaitress, isTrue);
+    final dokumenWaitress = htmlStruk(tunaiWaitress);
+    expect(dokumenWaitress, contains('Waitress: Rina · Diterima waitress'));
+    expect(dokumenWaitress, isNot(contains('Kasir:')));
   });
 
   group('namaFileStruk & simpanGambarPng', () {
@@ -416,6 +435,376 @@ void main() {
       expect(find.text('Pembayaran Lunas'), findsNothing);
       expect(find.text('Buka pembayaran'), findsOneWidget);
       expect(hasilPop, isTrue);
+    });
+  });
+
+  group('Alur tunai langsung di Waitress', () {
+    test('akses route pembayaran mengizinkan kasir & waitress, menolak admin', () {
+      expect(AppRoutes.boleh(AppRoutes.pembayaran, 'waitress'), isTrue);
+      expect(AppRoutes.boleh(AppRoutes.pembayaran, 'kasir'), isTrue);
+      expect(AppRoutes.boleh(AppRoutes.pembayaran, 'admin'), isFalse);
+      expect(AppRoutes.boleh(AppRoutes.pesananMasuk, 'waitress'), isFalse);
+    });
+
+    testWidgets('konfirmasi tunai waitress langsung cetak struk browser tanpa dialog PNG dan kembali',
+        (tester) async {
+      final pesananAwal = Pesanan.fromJson({
+        'id': 20,
+        'kode_pesanan': 'ORD-20261228-020',
+        'meja_id': 3,
+        'waiter_id': 2,
+        'status': 'menunggu_pembayaran',
+        'total': 50000,
+        'meja': {'id': 3, 'nomor_meja': '3', 'status': 'terisi'},
+        'waiter': {'id': 2, 'nama': 'Rina', 'username': 'rina', 'role': 'waitress'},
+        'detail': [
+          {
+            'id': 1,
+            'pesanan_id': 20,
+            'menu_id': 1,
+            'jumlah': 2,
+            'harga_satuan': 25000,
+            'subtotal': 50000,
+            'menu': {'nama_menu': 'Cappuccino'},
+          },
+        ],
+      });
+
+      final api = ApiService(
+        baseUrl: 'http://test/api',
+        client: MockClient((req) async {
+          if (req.method == 'GET' && req.url.path.endsWith('/pesanan/20')) {
+            return _json({
+              'id': 20,
+              'kode_pesanan': 'ORD-20261228-020',
+              'meja_id': 3,
+              'waiter_id': 2,
+              'status': 'menunggu_pembayaran',
+              'total': 50000,
+              'meja': {'id': 3, 'nomor_meja': '3', 'status': 'terisi'},
+              'waiter': {'id': 2, 'nama': 'Rina', 'username': 'rina', 'role': 'waitress'},
+              'detail': [
+                {
+                  'id': 1,
+                  'pesanan_id': 20,
+                  'menu_id': 1,
+                  'jumlah': 2,
+                  'harga_satuan': 25000,
+                  'subtotal': 50000,
+                  'menu': {'nama_menu': 'Cappuccino'},
+                },
+              ],
+            });
+          }
+          if (req.method == 'POST' && req.url.path.endsWith('/pesanan/20/bayar')) {
+            expect(jsonDecode(req.body), {'bayar': 100000});
+            return _json({
+              'id': 20,
+              'kode_pesanan': 'ORD-20261228-020',
+              'meja_id': 3,
+              'waiter_id': 2,
+              'kasir_id': null,
+              'status': 'lunas',
+              'metode_bayar': 'tunai',
+              'total': 50000,
+              'bayar': 100000,
+              'kembalian': 50000,
+              'waktu_bayar': '2026-12-28T07:30:00.000000Z',
+              'meja': {'id': 3, 'nomor_meja': '3', 'status': 'terisi'},
+              'waiter': {'id': 2, 'nama': 'Rina', 'username': 'rina', 'role': 'waitress'},
+              'kasir': null,
+              'detail': [
+                {
+                  'id': 1,
+                  'pesanan_id': 20,
+                  'menu_id': 1,
+                  'jumlah': 2,
+                  'harga_satuan': 25000,
+                  'subtotal': 50000,
+                  'menu': {'nama_menu': 'Cappuccino'},
+                },
+              ],
+            });
+          }
+          return _json({'message': 'not found'}, 404);
+        }),
+      );
+
+      Pesanan? tercetak;
+      bool? hasilPop;
+      await tester.pumpWidget(MultiProvider(
+        providers: [
+          ChangeNotifierProvider(create: (_) => PembayaranController(api)),
+          ChangeNotifierProvider(create: (_) => PesananController(api)),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () async {
+                  hasilPop = await Navigator.push<bool>(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => PembayaranView(
+                        pesanan: pesananAwal,
+                        untukWaitress: true,
+                        pencetakStruk: (p) async {
+                          tercetak = p;
+                          return true;
+                        },
+                      ),
+                    ),
+                  );
+                },
+                child: const Text('Buka tunai waitress'),
+              ),
+            ),
+          ),
+        ),
+      ));
+
+      await tester.tap(find.text('Buka tunai waitress'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(ActionChip, 'Rp 100.000'));
+      await tester.pump();
+      await tester.tap(find.text('Konfirmasi Pembayaran'));
+      await tester.pumpAndSettle();
+
+      expect(tercetak, isNotNull);
+      expect(tercetak!.status, 'lunas');
+      expect(tercetak!.tunaiOlehWaitress, isTrue);
+      expect(tercetak!.kembalian, 50000);
+      expect(find.text('Simpan struk'), findsNothing);
+      expect(find.text('Buka tunai waitress'), findsOneWidget);
+      expect(find.textContaining('Kembalian Rp 50.000'), findsOneWidget);
+      expect(hasilPop, isTrue);
+    });
+
+    testWidgets('dialog QR waitress menutup bersih saat pilih Terima tunai (tanpa dialog bertumpuk)',
+        (tester) async {
+      final api = ApiService(
+        baseUrl: 'http://test/api',
+        client: MockClient((req) async => _json({'id': 7, 'status': 'menunggu_pembayaran'})),
+      );
+      HasilQrBayar? hasil;
+      await tester.pumpWidget(ChangeNotifierProvider(
+        create: (_) => PesananController(api),
+        child: MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async {
+                hasil = await tampilkanQrBayar(
+                  context,
+                  const Pesanan(id: 7, status: 'menunggu_pembayaran', kodeBayar: 'kode-qr-7', total: 30000),
+                );
+              },
+              child: const Text('Buka QR'),
+            ),
+          ),
+        ),
+      ));
+
+      await tester.tap(find.text('Buka QR'));
+      await tester.pump();
+      expect(find.text('Terima tunai'), findsOneWidget);
+
+      await tester.tap(find.text('Terima tunai'));
+      await tester.pumpAndSettle();
+      expect(hasil, HasilQrBayar.terimaTunai);
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+
+    testWidgets('TugasView menampilkan Terima tunai untuk menunggu_pembayaran dan tombol cetak ulang untuk lunas',
+        (tester) async {
+      Pesanan? dikirimKePembayaran;
+      final api = ApiService(
+        baseUrl: 'http://test/api',
+        client: MockClient((req) async {
+          if (req.url.path.endsWith('/pesanan')) {
+            return _json([
+              {
+                'id': 31,
+                'kode_pesanan': 'ORD-31',
+                'meja_id': 1,
+                'waiter_id': 2,
+                'status': 'menunggu_pembayaran',
+                'kode_bayar': 'qr31',
+                'total': 30000,
+                'meja': {'id': 1, 'nomor_meja': '1', 'status': 'terisi'},
+                'detail': [],
+              },
+              {
+                'id': 32,
+                'kode_pesanan': 'ORD-32',
+                'meja_id': 2,
+                'waiter_id': 2,
+                'status': 'lunas',
+                'metode_bayar': 'tunai',
+                'total': 25000,
+                'bayar': 25000,
+                'kembalian': 0,
+                'meja': {'id': 2, 'nomor_meja': '2', 'status': 'terisi'},
+                'detail': [],
+              },
+            ]);
+          }
+          return _json({'message': 'not found'}, 404);
+        }),
+      );
+
+      await tester.pumpWidget(ChangeNotifierProvider(
+        create: (_) => PesananController(api),
+        child: MaterialApp(
+          home: const TugasView(),
+          onGenerateRoute: (settings) {
+            if (settings.name == AppRoutes.pembayaran) {
+              dikirimKePembayaran = settings.arguments as Pesanan?;
+              return MaterialPageRoute(
+                builder: (_) => const Scaffold(body: Text('Halaman Pembayaran Mock')),
+              );
+            }
+            return null;
+          },
+        ),
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tampilkan QR bayar'), findsOneWidget);
+      expect(find.text('Terima tunai'), findsOneWidget);
+      expect(find.text('Verifikasi & cetak struk'), findsOneWidget);
+      expect(find.text('Sudah diantar'), findsOneWidget);
+
+      await tester.tap(find.text('Terima tunai'));
+      await tester.pumpAndSettle();
+      expect(dikirimKePembayaran?.id, 31);
+      expect(find.text('Halaman Pembayaran Mock'), findsOneWidget);
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+
+    testWidgets('gagal cetak saat konfirmasi tunai waitress tetap kembali dengan pesan fallback cetak ulang',
+        (tester) async {
+      final pesananAwal = Pesanan.fromJson({
+        'id': 21,
+        'kode_pesanan': 'ORD-20261228-021',
+        'meja_id': 3,
+        'waiter_id': 2,
+        'status': 'menunggu_pembayaran',
+        'total': 25000,
+        'meja': {'id': 3, 'nomor_meja': '3', 'status': 'terisi'},
+        'waiter': {'id': 2, 'nama': 'Rina', 'username': 'rina', 'role': 'waitress'},
+        'detail': [
+          {
+            'id': 1,
+            'pesanan_id': 21,
+            'menu_id': 1,
+            'jumlah': 1,
+            'harga_satuan': 25000,
+            'subtotal': 25000,
+            'menu': {'nama_menu': 'Cappuccino'},
+          },
+        ],
+      });
+
+      final api = ApiService(
+        baseUrl: 'http://test/api',
+        client: MockClient((req) async {
+          if (req.method == 'GET') {
+            return _json({
+              'id': 21,
+              'kode_pesanan': 'ORD-20261228-021',
+              'meja_id': 3,
+              'waiter_id': 2,
+              'status': 'menunggu_pembayaran',
+              'total': 25000,
+              'meja': {'id': 3, 'nomor_meja': '3', 'status': 'terisi'},
+              'waiter': {'id': 2, 'nama': 'Rina', 'username': 'rina', 'role': 'waitress'},
+              'detail': [
+                {
+                  'id': 1,
+                  'pesanan_id': 21,
+                  'menu_id': 1,
+                  'jumlah': 1,
+                  'harga_satuan': 25000,
+                  'subtotal': 25000,
+                  'menu': {'nama_menu': 'Cappuccino'},
+                },
+              ],
+            });
+          }
+          return _json({
+            'id': 21,
+            'kode_pesanan': 'ORD-20261228-021',
+            'meja_id': 3,
+            'waiter_id': 2,
+            'kasir_id': null,
+            'status': 'lunas',
+            'metode_bayar': 'tunai',
+            'total': 25000,
+            'bayar': 25000,
+            'kembalian': 0,
+            'meja': {'id': 3, 'nomor_meja': '3', 'status': 'terisi'},
+            'waiter': {'id': 2, 'nama': 'Rina', 'username': 'rina', 'role': 'waitress'},
+            'kasir': null,
+            'detail': [],
+          });
+        }),
+      );
+
+      await tester.pumpWidget(MultiProvider(
+        providers: [
+          ChangeNotifierProvider(create: (_) => PembayaranController(api)),
+          ChangeNotifierProvider(create: (_) => PesananController(api)),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => Navigator.push<bool>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => PembayaranView(
+                      pesanan: pesananAwal,
+                      untukWaitress: true,
+                      pencetakStruk: (_) async => false,
+                    ),
+                  ),
+                ),
+                child: const Text('Buka tunai gagal cetak'),
+              ),
+            ),
+          ),
+        ),
+      ));
+
+      await tester.tap(find.text('Buka tunai gagal cetak'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(ActionChip, 'Uang pas'));
+      await tester.pump();
+      await tester.tap(find.text('Konfirmasi Pembayaran'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Buka tunai gagal cetak'), findsOneWidget);
+      expect(find.textContaining('Cetak ulang dari Tugas Saya'), findsOneWidget);
+    });
+
+    testWidgets('StrukPembayaranCard menampilkan atribusi diterima waitress tanpa menyiratkan kasir',
+        (tester) async {
+      final p = Pesanan(
+        id: 22,
+        kodePesanan: 'ORD-20261228-022',
+        status: 'lunas',
+        metodeBayar: 'tunai',
+        total: 25000,
+        bayar: 50000,
+        kembalian: 25000,
+        meja: const Meja(id: 2, nomorMeja: '2', status: 'terisi'),
+        waiter: const User(id: 2, nama: 'Rina', username: 'rina', role: 'waitress'),
+      );
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: StrukPembayaranCard(pesanan: p))));
+      expect(find.text('Waitress: Rina · Diterima waitress'), findsOneWidget);
+      expect(find.textContaining('Kasir: Rina'), findsNothing);
     });
   });
 }

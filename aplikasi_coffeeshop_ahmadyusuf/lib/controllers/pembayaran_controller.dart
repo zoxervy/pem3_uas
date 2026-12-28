@@ -3,7 +3,7 @@ import 'package:intl/intl.dart';
 import '../models/pesanan.dart';
 import 'base_controller.dart';
 
-/// F-11, F-12: kasir menerima bayar tunai (cadangan) dan melihat riwayat transaksi.
+/// F-11, F-12: konfirmasi bayar tunai (kasir atau waitress bertugas) dan riwayat transaksi.
 class PembayaranController extends BaseController {
   PembayaranController(super.api);
 

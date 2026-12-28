@@ -105,6 +105,9 @@ class Pesanan {
 
   bool get sudahDibayar => status == 'lunas' || status == 'disajikan';
 
+  /// Tunai diterima langsung oleh waitress (tanpa kasir_id).
+  bool get tunaiOlehWaitress => metodeBayar == 'tunai' && kasirId == null && kasir == null;
+
   String get labelMetodeBayar => switch (metodeBayar) {
         'tunai' => 'Tunai',
         'qris' => 'QRIS',

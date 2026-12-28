@@ -60,7 +60,10 @@ class _RiwayatViewState extends State<RiwayatView> {
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('Meja ${d.meja?.nomorMeja ?? '-'} · ${tanggalJam(d.waktuBayar)}'),
               Text('Waitress: ${d.waiter?.nama ?? '-'}'),
-              Text('Kasir: ${d.kasir?.nama ?? '-'}'),
+              if (d.tunaiOlehWaitress)
+                Text('Penerima tunai: ${d.waiter?.nama ?? '-'} (Waitress)')
+              else
+                Text('Kasir: ${d.kasir?.nama ?? '-'}'),
               if ((d.namaPelanggan ?? '').isNotEmpty) Text('Pelanggan: ${d.namaPelanggan}'),
               const Divider(),
               for (final i in d.detail)
@@ -132,12 +135,15 @@ class _RiwayatViewState extends State<RiwayatView> {
                 separatorBuilder: (_, _) => const SizedBox(height: 8),
                 itemBuilder: (_, i) {
                   final p = c.riwayat[i];
+                  final penerima = p.kasir != null
+                      ? 'Kasir ${p.kasir!.nama}'
+                      : (p.tunaiOlehWaitress ? 'Diterima waitress' : 'Kasir -');
                   return Card(
                     child: ListTile(
                       onTap: () => _detail(p),
                       leading: const CircleAvatar(child: Icon(Icons.receipt_long_outlined)),
                       title: Text('${p.kodePesanan} · Meja ${p.meja?.nomorMeja ?? '-'}'),
-                      subtitle: Text('${_metode(p)} · ${tanggalJam(p.waktuBayar)}\nWaitress ${p.waiter?.nama ?? '-'} · Kasir ${p.kasir?.nama ?? '-'}'),
+                      subtitle: Text('${_metode(p)} · ${tanggalJam(p.waktuBayar)}\nWaitress ${p.waiter?.nama ?? '-'} · $penerima'),
                       isThreeLine: true,
                       trailing: Text(rupiah(p.total), style: const TextStyle(fontWeight: FontWeight.bold)),
                     ),

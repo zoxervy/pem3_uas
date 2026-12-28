@@ -10,11 +10,18 @@ import 'format.dart';
 import 'tombol_cetak_struk.dart';
 
 /// Alamat yang dibuka HP pelanggan saat memindai QR pembayaran.
-String urlBayar(String kodeBayar) => '${Uri.base.origin}/?bayar=$kodeBayar';
+String urlBayar(String kodeBayar) {
+  final base = Uri.base;
+  final origin = (base.scheme == 'http' || base.scheme == 'https') ? base.origin : '';
+  return '$origin/?bayar=$kodeBayar';
+}
+
+/// Pilihan aksi saat dialog QR pembayaran waitress ditutup.
+enum HasilQrBayar { tutup, terimaTunai }
 
 /// Dialog di tablet waitress: QR pembayaran besar + menunggu sampai pelanggan membayar.
-Future<void> tampilkanQrBayar(BuildContext context, Pesanan pesanan) {
-  return showDialog<void>(
+Future<HasilQrBayar?> tampilkanQrBayar(BuildContext context, Pesanan pesanan) {
+  return showDialog<HasilQrBayar>(
     context: context,
     barrierDismissible: false,
     builder: (_) => _QrBayarDialog(pesanan: pesanan),
@@ -94,8 +101,20 @@ class _QrBayarDialogState extends State<_QrBayarDialog> {
               ]),
       ),
       actions: [
+        if (akhir == null)
+          FilledButton.tonalIcon(
+            onPressed: () {
+              _timer?.cancel();
+              Navigator.pop(context, HasilQrBayar.terimaTunai);
+            },
+            icon: const Icon(Icons.payments_outlined),
+            label: const Text('Terima tunai'),
+          ),
         if (akhir != null && akhir.sudahDibayar) TombolCetakStruk(pesanan: akhir),
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(akhir == null ? 'Tutup' : 'Selesai')),
+        TextButton(
+          onPressed: () => Navigator.pop(context, HasilQrBayar.tutup),
+          child: Text(akhir == null ? 'Tutup' : 'Selesai'),
+        ),
       ],
     );
   }

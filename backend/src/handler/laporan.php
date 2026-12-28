@@ -2,21 +2,32 @@
 
 declare(strict_types=1);
 
-/** F-11: bayar tunai di kasir (cadangan kalau pelanggan tidak bisa QRIS). */
+/** F-11: bayar tunai oleh kasir atau waitress yang menangani pesanan tersebut. */
 function bayarTunai(Req $r): array
 {
     $bayar = V::cek($r->body, ['bayar' => 'wajib|bulat:0'], ['bayar' => 'uang bayar'])['bayar'];
 
     return ubahPesanan($r->id(), function (array $p) use ($r, $bayar) {
+        $adalahKasir = $r->user['role'] === 'kasir';
+        if (!$adalahKasir) {
+            pastikanTugasSaya($r, $p);
+        }
         if ($p['status'] !== 'menunggu_pembayaran') {
             salahInput('status', 'Pesanan ini tidak sedang menunggu pembayaran.');
         }
         if ($bayar < $p['total']) {
             salahInput('bayar', 'Uang bayar kurang dari total tagihan.');
         }
-        Db::ubah('pesanan', ['kasir_id' => $r->user['id'], 'bayar' => $bayar, 'kembalian' => $bayar - $p['total'],
-            'waktu_bayar' => sekarang(), 'metode_bayar' => 'tunai', 'status' => 'lunas'], $p['id']);
-        catatLog($r->user['id'], 'konfirmasi_bayar', "Kasir {$r->user['nama']} menerima pembayaran tunai {$p['kode_pesanan']} (total {$p['total']})", $p['id']);
+        Db::ubah('pesanan', [
+            'kasir_id' => $adalahKasir ? $r->user['id'] : null,
+            'bayar' => $bayar,
+            'kembalian' => $bayar - $p['total'],
+            'waktu_bayar' => sekarang(),
+            'metode_bayar' => 'tunai',
+            'status' => 'lunas',
+        ], $p['id']);
+        $peran = $adalahKasir ? 'Kasir' : 'Waitress';
+        catatLog($r->user['id'], 'konfirmasi_bayar', "$peran {$r->user['nama']} menerima pembayaran tunai {$p['kode_pesanan']} (total {$p['total']})", $p['id']);
     });
 }
 
